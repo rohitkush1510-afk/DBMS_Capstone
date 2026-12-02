@@ -1,6 +1,8 @@
+-- 10/10 — Optional Lab 2 query demos. Run last, after every migration.
+
 USE restaurant_db;
 
--- Lab 2: SQL querying lab. Each query demonstrates a different required technique.
+-- Each query demonstrates a different required technique.
 
 -- 1. GROUP BY + HAVING: dishes ordered at least twice.
 SELECT m.name, m.category,

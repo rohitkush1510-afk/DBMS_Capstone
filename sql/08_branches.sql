@@ -1,8 +1,7 @@
-USE restaurant_db;
+-- 08/10 — Restaurant-chain support. Run after 07_hardening.sql.
+-- Existing rows are assigned to branch 1 automatically; safe to re-run.
 
--- Restaurant-chain support. Run after 08_hardening.sql.
--- Existing rows are assigned to branch 1 automatically; every statement is
--- guarded so the script can be re-run safely.
+USE restaurant_db;
 
 CREATE TABLE IF NOT EXISTS branches (
   branch_id INT AUTO_INCREMENT PRIMARY KEY,

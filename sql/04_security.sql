@@ -1,3 +1,5 @@
+-- 04/10 — Database roles and application user grants.
+
 USE restaurant_db;
 
 CREATE ROLE IF NOT EXISTS 'waiter_role', 'manager_role';

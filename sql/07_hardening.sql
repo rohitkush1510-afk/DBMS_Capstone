@@ -1,8 +1,7 @@
-USE restaurant_db;
+-- 07/10 — Lab 3 hardening. Run after 06_reservation_requests.sql.
+-- Replaces the 03 triggers/procedure with safer versions and adds indexes.
 
--- Lab 3 hardening, applied on top of 03_procedures_triggers.sql.
--- Run once after the base scripts; it replaces the trigger and procedure
--- with safer versions and adds reporting/concurrency indexes.
+USE restaurant_db;
 
 DROP TRIGGER IF EXISTS trg_no_overlap;
 DROP TRIGGER IF EXISTS trg_no_overlap_update;

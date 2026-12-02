@@ -1,3 +1,6 @@
+-- 03/10 — Initial triggers and billing procedure.
+-- Later replaced by 07_hardening.sql and 08_branches.sql.
+
 USE restaurant_db;
 DELIMITER $$
 

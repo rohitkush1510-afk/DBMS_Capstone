@@ -32,4 +32,4 @@ Amber Cutlery is a restaurant chain with three outlets (Central, Riverside and A
 
 ## Scope and next steps
 
-The delivered system covers a three-outlet chain with a shared menu. Other worthwhile additions are UI login mapped to the existing DB roles, date-range report filters, CSV export, and a strict `customer_preferences` child table for full 1NF compliance. These do not change the core workflows described above.
+The delivered system covers a three-outlet chain with a shared menu and a working admin/customer login. Other worthwhile additions are password reset/email verification, date-range report filters and CSV export. Preference tags are already fully normalized with a lookup table, a bridge table and a display view. These choices do not change the core workflows described above.

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
+import { requireAuth } from '../auth.js';
 const r = Router();
+const adminOnly = requireAuth(['admin']);
 
 const CATEGORIES = ['starter', 'main', 'dessert', 'drink'];
 
@@ -9,7 +11,7 @@ r.get('/', async (req, res, next) => {
   catch (e) { next(e); }
 });
 
-r.post('/', async (req, res, next) => {
+r.post('/', adminOnly, async (req, res, next) => {
   try {
     const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
     const { category, price } = req.body;

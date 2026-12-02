@@ -1,3 +1,5 @@
+-- 05/10 — Base reporting views and lookup indexes.
+
 USE restaurant_db;
 
 -- Indexes for common lookups (optimization lab)

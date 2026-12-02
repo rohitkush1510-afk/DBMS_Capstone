@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   CalendarDays, Armchair, Ban, UserX, CircleCheck, CircleDot,
-  CheckCheck, BadgeCheck, TriangleAlert, RotateCw, Inbox,
+  CheckCheck, BadgeCheck, TriangleAlert, RotateCw, Inbox, Clock3,
 } from 'lucide-react';
 
 export function PageHeader({ icon, title, subtitle, action }) {
@@ -42,6 +42,7 @@ export function Empty({ icon, text = 'Nothing here yet' }) {
 }
 
 const statusMap = {
+  pending: [Clock3, 'warn'],
   booked: [CalendarDays, 'neutral'],
   seated: [Armchair, 'neutral'],
   cancelled: [Ban, 'neutral'],

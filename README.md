@@ -29,19 +29,21 @@ mysql -u root -p < sql/02_seed.sql
 mysql -u root -p < sql/03_procedures_triggers.sql
 mysql -u root -p < sql/04_security.sql
 mysql -u root -p < sql/05_views_indexes.sql
-mysql -u root -p < sql/08_hardening.sql      # hardened triggers/procedure + extra indexes
-mysql -u root -p < sql/09_branches.sql       # chain/branch support
+mysql -u root -p < sql/06_reservation_requests.sql  # pending status migration
+mysql -u root -p < sql/07_hardening.sql             # hardened triggers/procedure + indexes
+mysql -u root -p < sql/08_branches.sql              # chain/branch support
+mysql -u root -p < sql/09_normalization.sql         # 1NF preference lookup + bridge
+mysql -u root -p < sql/11_customer_login.sql        # customer portal accounts
 ```
 
-Optional lab evidence scripts:
+Optional lab evidence script:
 
 ```bash
-mysql -u root -p < sql/06_test_transactions.sql
-mysql -u root -p < sql/07_queries.sql
+mysql -u root -p < sql/10_queries.sql
 ```
 
 > On Windows PowerShell, pipe a script into the MySQL client, for example
-> `Get-Content sql\09_branches.sql -Raw | mysql -u root -p restaurant_db`, or run the files from MySQL Workbench.
+> `Get-Content sql\08_branches.sql -Raw | mysql -u root -p restaurant_db`, or run the files from MySQL Workbench.
 
 `04_security.sql` creates the application user `rest_app` with password `AppPass#123` and the `waiter_role` / `manager_role` roles. Change that password for any real deployment.
 
@@ -51,8 +53,7 @@ mysql -u root -p < sql/07_queries.sql
 cd backend
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
-npm start                   # http://localhost:5000/api/health
-npm test                    # 7 integration smoke tests (needs the DB running)
+npm start                   # http://localhost:5001/api/health
 ```
 
 > Quote passwords containing `#` in `.env`, otherwise dotenv treats the rest of the line as a comment.
@@ -65,12 +66,14 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://localhost:5000`, so the browser only talks to port 5173. `npm run lint` and `npm run build` both pass.
+Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173. `npm run lint` and `npm run build` both pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and not committed.
 
 ### Verify
 
-- `GET http://localhost:5000/api/health` → `{"ok": true}`
-- Open `http://localhost:5173` — dashboard shows live reservation, order and revenue numbers.
+- `GET http://localhost:5001/api/health` → `{"ok": true}`
+- Open `http://localhost:5173` — the login screen appears.
+- Admin demo login: **admin / admin123** (override with `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `backend/.env`). The dashboard shows live reservation, order and revenue numbers.
+- Customer login: create an account from the same screen, then book a table from the customer portal and track it under “My reservations”.
 - Select an outlet in the top bar (or use `?branch=2`) — dashboard, orders, reservations, billing and reports all filter to that branch.
 
 ---
@@ -83,37 +86,41 @@ Vite proxies `/api` to `http://localhost:5000`, so the browser only talks to por
 │   ├── .env.example          # safe credentials template
 │   ├── src/
 │   │   ├── server.js         # Express app + central error handler
+│   │   ├── auth.js           # scrypt passwords + signed tokens + role guard
 │   │   ├── db.js             # mysql2 connection pool (rest_app)
-│   │   ├── routes/           # branches, tables, reservations, menu, orders,
-│   │   │                     # billing, customers, reports
+│   │   ├── routes/           # auth, customer portal, branches, tables,
+│   │   │                     # reservations, menu, orders, billing, customers, reports
 │   │   └── services/
-│   │       └── billingService.js  # pure discount/tax/total calculation
-│   └── tests/smoke.test.mjs  # automated API smoke tests
+│   │       ├── billingService.js     # pure discount/tax/total calculation
+│   │       ├── customerService.js    # auto find/create + preferences
+│   │       └── reservationService.js # slot validation + table assignment
 ├── frontend/
 │   ├── public/images/biryani-hero.jpg   # real photograph (Pexels)
 │   └── src/
-│       ├── App.jsx           # shell, sidebar, search, branch picker, theme
+│       ├── App.jsx           # role-aware shell: admin dashboard or customer portal
+│       ├── AuthContext.jsx   # login/signup/logout + stored session
 │       ├── BranchContext.jsx # shared outlet filter (?branch=)
-│       ├── api.js            # axios instance (baseURL '/api')
+│       ├── api.js            # axios instance + bearer-token interceptor
 │       ├── components/       # shared UI + restaurant brand icon
-│       ├── pages/            # Dashboard, Reservations, Orders, Menu, Billing, Customers, Reports
+│       ├── pages/            # Login, CustomerPortal, Dashboard, Reservations, Orders, Menu, Billing, Customers, Reports
 │       └── styles.css        # flat white + green design system
 ├── sql/
-│   ├── 01_schema.sql
-│   ├── 02_seed.sql
-│   ├── 03_procedures_triggers.sql
-│   ├── 04_security.sql
-│   ├── 05_views_indexes.sql
-│   ├── 06_test_transactions.sql
-│   ├── 07_queries.sql        # advanced query examples (lab 2)
-│   ├── 08_hardening.sql      # improved triggers, procedure, extra indexes (labs 3 & 4)
-│   └── 09_branches.sql       # chain/branch migration (lab 1)
+│   ├── 01_schema.sql               # base tables + constraints
+│   ├── 02_seed.sql                 # sample data
+│   ├── 03_procedures_triggers.sql  # initial procedure + triggers
+│   ├── 04_security.sql             # roles + app user
+│   ├── 05_views_indexes.sql        # base views + indexes
+│   ├── 06_reservation_requests.sql # pending status migration
+│   ├── 07_hardening.sql            # hardened procedure/triggers + indexes
+│   ├── 08_branches.sql             # chain/branch migration
+│   ├── 09_normalization.sql        # 1NF preference lookup + bridge + view
+│   ├── 10_queries.sql              # lab 2 query demos (optional)
+│   └── 11_customer_login.sql       # customer portal account table
 └── docs/
-    ├── ERD.md
-    ├── er-diagram.mmd        # standalone Mermaid ER source
+    ├── ERD.md                # embedded Mermaid ER source
     ├── output-traces.md
-    ├── project-report.md     # formal final report
-    ├── project-report.pdf    # printable report
+    ├── viva-guide.md         # teacher showcase + likely questions
+    ├── project-report.pdf    # formal report
     ├── real-world-report.md
     └── screenshots/          # 9 UI screenshots + 1 rendered ERD
 ```
@@ -124,17 +131,21 @@ Vite proxies `/api` to `http://localhost:5000`, so the browser only talks to por
 
 | Area | What the app does | Where |
 |---|---|---|
-| Branches | Three seeded outlets; shared top-bar filter; branch-scoped bookings, bills and reports | `BranchContext.jsx`, `/api/branches`, `sql/09_branches.sql` |
-| Tables | Indoor / outdoor / bar tables, capacity, free-table search within a branch | `Reservations.jsx`, `/api/tables/available` |
-| Reservations | Create, status changes, conflict prevention, sorted by ID | `Reservations.jsx`, `trg_no_overlap`, `trg_no_overlap_update` |
+| Login | Shared admin/customer sign-in; customer signup creates a directory entry; admin uses env-configured credentials | `Login.jsx`, `AuthContext.jsx`, `/api/auth/*`, `sql/11_customer_login.sql` |
+| Branches | Three seeded outlets; shared top-bar filter; branch-scoped bookings, bills and reports | `BranchContext.jsx`, `/api/branches`, `sql/08_branches.sql` |
+| Tables | Indoor / outdoor / bar tables, capacity, free-table search within a branch | `Reservations.jsx`, `CustomerPortal.jsx`, `/api/tables/available` |
+| Reservations | Customer portal booking, auto-updating admin list, approve/decline, conflict prevention | `CustomerPortal.jsx`, `Reservations.jsx`, `/api/customer/bookings`, `trg_no_overlap`, `trg_no_overlap_update` |
 | Menu | 9 seeded dishes, availability, add item, search/filter, show-more | `Menu.jsx`, `/api/menu` |
 | Orders | Cart, price snapshot, status lifecycle, transaction rollback on error, popular dishes | `Orders.jsx`, `/api/orders` |
 | Billing | Discount + tax calculation, atomic bill procedure, invoice, reprint | `Billing.jsx`, `sp_generate_bill`, `/api/billing/*` |
-| Customers | Preferences, contact validation, order history | `Customers.jsx`, `/api/customers/*` |
+| Customers | Auto-populated directory, normalized preference tags, login status, order history | `Customers.jsx`, `/api/customers/*`, `v_customers` |
+| Normalization | Preference lookup + many-to-many bridge instead of comma-separated tags; one dropdown source from the DB | `preference_tags`, `customer_preferences`, `sql/09_normalization.sql` |
 | Reports | Daily sales chart, popular dishes, dashboard summary, per-branch views | `Reports.jsx`, `v_daily_sales`, `v_popular_dishes`, `v_branch_*` |
 
 ### Integrity rules enforced in the database
 
+- Customer requests start as `pending` and do not count as active bookings until an admin approves them. Availability checks hold pending slots so two customers cannot request the same table/time.
+- Preference tags are rows in `preference_tags`; `customer_preferences(customer_id, preference_id)` is the only write target. `v_customers` joins them for display, so no comma-separated value is stored.
 - `trg_no_overlap` / `trg_no_overlap_update` reject overlapping active bookings **within the same branch**. Table `T1` in Central and `T1` in Airport are different physical tables.
 - `trg_party_fits_capacity` / `trg_party_fits_capacity_update` reject a guest count larger than the table capacity.
 - `trg_bill_audit` records every bill in `audit_log`.
@@ -152,10 +163,10 @@ The API repeats validation before writing (phone, email, preferences, menu categ
 
 | Lab | Implementation | Evidence |
 |---|---|---|
-| 1 — Modeling | 9 base tables including `branches`, PK/FK, unique phone and bill-per-order, CHECK constraints, `order_items.unit_price` snapshot | `sql/01…`, `sql/09…`, [ERD](docs/ERD.md) |
-| 2 — Querying | Multi-table joins in every list endpoint; `GROUP BY`/`HAVING`, correlated subqueries, `EXISTS`/`NOT EXISTS`, `UNION ALL`, window functions, `CASE` | `sql/07_queries.sql`, [output traces](docs/output-traces.md) |
-| 3 — Transactions / procedural / security | Explicit transaction in `POST /api/orders`; stored procedure; four protective triggers + audit trigger; parameterized queries; roles `waiter_role` / `manager_role`; app user `rest_app` | `sql/03…`, `sql/04…`, `sql/08…` |
-| 4 — Optimization / reporting | 9 named indexes, four reporting views, `EXPLAIN` proof, daily sales chart, popular dish ranking | `sql/05…`, `sql/08…`, `sql/09…`, [EXPLAIN traces](docs/output-traces.md) |
+| 1 — Modeling | 11 tables including `branches`, lookup + bridge tables for preferences, PK/FK, unique phone and bill-per-order, CHECK constraints, `order_items.unit_price` snapshot | `sql/01…`, `sql/08…`, `sql/09…`, [ERD](docs/ERD.md) |
+| 2 — Querying | Multi-table joins in every list endpoint; `GROUP BY`/`HAVING`, correlated subqueries, `EXISTS`/`NOT EXISTS`, `UNION ALL`, window functions, `CASE` | `sql/10_queries.sql`, [output traces](docs/output-traces.md) |
+| 3 — Transactions / procedural / security | Explicit transactions in `POST /api/orders` and customer writes; stored procedure; four protective triggers + audit trigger; parameterized queries; roles `waiter_role` / `manager_role`; app user `rest_app` | `sql/03…`, `sql/04…`, `sql/07…`, `sql/09…` |
+| 4 — Optimization / reporting | 10 named indexes, five views, `EXPLAIN` proof, daily sales chart, popular dish ranking | `sql/05…`, `sql/07…`, `sql/08…`, `sql/09…`, [EXPLAIN traces](docs/output-traces.md) |
 
 ---
 
@@ -164,21 +175,29 @@ The API repeats validation before writing (phone, email, preferences, menu categ
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/health` | Health check |
+| POST | `/api/auth/login` | Admin (`username`/`password`) or customer (`phone`/`password`) login |
+| POST | `/api/auth/signup` | Customer signup; creates/updates the customer directory entry and account |
+| GET | `/api/auth/me` | Current signed-in user (bearer token) |
 | GET | `/api/branches` | Active outlets |
 | GET | `/api/tables` · `/api/tables?branch_id=2` | All tables, optionally one outlet |
 | GET | `/api/tables/available?start=&end=&party=&branch_id=` | Free tables for a slot |
-| GET | `/api/reservations` | All reservations (ID ascending), optional branch filter |
-| POST | `/api/reservations` | Create booking (branch derived from table; triggers validate) |
-| PATCH | `/api/reservations/:id/status` | Change booking status |
-| GET | `/api/menu` · POST `/api/menu` | Available dishes / add dish |
-| GET | `/api/orders` · POST `/api/orders` | Orders / atomic order creation |
-| PATCH | `/api/orders/:id/status` | open → served / void |
-| GET | `/api/billing/bills` | Paid bills, optional branch filter |
-| POST | `/api/billing/generate` | Generate bill via stored procedure |
-| GET | `/api/billing/invoice/:orderId` | Invoice with line items |
-| GET | `/api/customers` · POST `/api/customers` | Customers / validated add |
+| GET | `/api/customer/profile` | Signed-in customer's profile |
+| GET | `/api/customer/reservations` | Signed-in customer's reservations |
+| POST | `/api/customer/bookings` | Customer books a table for their own account (pending approval) |
+| PATCH | `/api/customer/reservations/:id/cancel` | Cancel own pending/booked reservation |
+| GET | `/api/reservations` | All reservations with customer details, pending first, optional branch filter |
+| POST | `/api/reservations` | Admin direct booking with inline guest details (auto-adds the customer; confirmed immediately) |
+| PATCH | `/api/reservations/:id/status` | Approve (`booked`), decline (`cancelled`), or advance the status lifecycle |
+| GET | `/api/menu` · POST `/api/menu` | Available dishes / add dish (admin) |
+| GET | `/api/orders` · POST `/api/orders` | Orders / atomic order creation (admin) |
+| PATCH | `/api/orders/:id/status` | open → served / void (admin) |
+| GET | `/api/billing/bills` | Paid bills, optional branch filter (admin) |
+| POST | `/api/billing/generate` | Generate bill via stored procedure (admin) |
+| GET | `/api/billing/invoice/:orderId` | Invoice with line items (admin) |
+| GET | `/api/customers` · POST `/api/customers` | Customer directory / admin intake (auto-populated by signup and bookings) |
+| GET | `/api/customers/preferences` | Preference options read from `preference_tags` |
 | GET | `/api/customers/:id/history` | Customer order history |
-| GET | `/api/reports/summary` · `/daily-sales` · `/popular-dishes` | Reports, all accept `branch_id` |
+| GET | `/api/reports/summary` · `/daily-sales` · `/popular-dishes` | Reports, all accept `branch_id` (admin) |
 
 All inputs are bound with `?` placeholders; the only dynamic SQL identifier is a fixed whitelist of view names in `reports.js`.
 
@@ -209,18 +228,18 @@ All inputs are bound with `?` placeholders; the only dynamic SQL identifier is a
 | Riverside branch reports | [09-reports-riverside.png](docs/screenshots/09-reports-riverside.png) |
 | ER diagram (rendered) | [10-er-diagram.png](docs/screenshots/10-er-diagram.png) |
 
-The editable Mermaid source is [docs/er-diagram.mmd](docs/er-diagram.mmd); the same diagram is embedded in [docs/ERD.md](docs/ERD.md).
+The editable Mermaid source is embedded in [docs/ERD.md](docs/ERD.md).
 
-API responses, trigger errors, branch end-to-end trace, advanced query outputs and `EXPLAIN` plans are in [docs/output-traces.md](docs/output-traces.md).
+API responses, trigger errors, branch end-to-end trace, advanced query outputs and `EXPLAIN` plans are in [docs/output-traces.md](docs/output-traces.md). A feature-by-feature presentation flow with likely teacher questions is in [docs/viva-guide.md](docs/viva-guide.md).
 
 A short explanation of where this system is used in practice is in [docs/real-world-report.md](docs/real-world-report.md).
 
-The formal submission report is available as [Markdown](docs/project-report.md) and [PDF](docs/project-report.pdf). It covers the problem statement, database design, all four lab areas, verification results and evidence links.
+The formal submission report is available as [PDF](docs/project-report.pdf). It covers the problem statement, database design, all four lab areas, verification results and evidence links.
 
 ---
 
 ## 8. Known scope limits
 
-- `customers.preferences` is a comma-separated varchar for simplicity; a strictly 1NF design would use a `customer_preferences` child table.
+- `bills` amounts and `order_items.unit_price` are deliberate financial snapshots; branch IDs on orders/bills are a controlled denormalization for fast chain-wide reporting.
 - Reports support branch filtering but not arbitrary date ranges; export is print-to-PDF via the browser.
-- Authentication is demonstrated at the **database role level** (`waiter_role`, `manager_role`, `rest_app`); the web UI itself has no login screen. These are documented so the submission is honest about scope while every required lab concept remains demonstrable.
+- Authentication works at both levels: database roles (`waiter_role`, `manager_role`, `rest_app`) and the web app (scrypt-hashed customer passwords, signed bearer tokens, admin/customer route guards). The admin account is configured through `ADMIN_USERNAME` / `ADMIN_PASSWORD`; customer accounts are created from the login screen.

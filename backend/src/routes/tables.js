@@ -30,7 +30,7 @@ r.get('/available', async (req, res, next) => {
         AND t.table_id NOT IN (
           SELECT table_id FROM reservations
           WHERE (? IS NULL OR branch_id = ?)
-            AND status IN ('booked','seated')
+            AND status IN ('pending','booked','seated')
             AND ? < res_end AND ? > res_start)`,
       [party, branch, branch, branch, branch, start, end]);
     res.json(rows);

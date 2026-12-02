@@ -1,6 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { requireAuth } from './auth.js';
+import auth, { ensureAuthSchema } from './routes/auth.js';
+import customer from './routes/customer.js';
 import tables from './routes/tables.js';
 import reservations from './routes/reservations.js';
 import menu from './routes/menu.js';
@@ -16,20 +19,34 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
-app.use('/api/tables', tables);
-app.use('/api/reservations', reservations);
-app.use('/api/menu', menu);
-app.use('/api/orders', orders);
-app.use('/api/billing', billing);
-app.use('/api/customers', customers);
-app.use('/api/reports', reports);
-app.use('/api/branches', branches);
 
+// Public: login/signup, branch picker, menu browsing and table availability.
+app.use('/api/auth', auth);
+app.use('/api/branches', branches);
+app.use('/api/tables', tables);
+app.use('/api/menu', menu);
+app.use('/api/customers', customers);
+
+// Customer portal (authenticated customer only).
+app.use('/api/customer', requireAuth(['customer']), customer);
+
+// Admin dashboard data and operations.
+app.use('/api/reservations', requireAuth(['admin']), reservations);
+app.use('/api/orders', requireAuth(['admin']), orders);
+app.use('/api/billing', requireAuth(['admin']), billing);
+app.use('/api/reports', requireAuth(['admin']), reports);
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(400).json({ error: err.sqlMessage || err.message });
+  res.status(err.status || 400).json({ error: err.sqlMessage || err.message });
 });
 
-app.listen(process.env.PORT, () =>
-  console.log(`API running on http://localhost:${process.env.PORT}`));
+const PORT = Number(process.env.PORT) || 5001;
+
+// Make login work on an existing database even if the SQL migration was not run.
+ensureAuthSchema()
+  .catch(err => console.error('Auth schema check failed:', err.message))
+  .finally(() => {
+    app.listen(PORT, () =>
+      console.log(`API running on http://localhost:${PORT}`));
+  });

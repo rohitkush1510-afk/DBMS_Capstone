@@ -1,14 +1,42 @@
+-- 01/10 — Base schema. Run first; this recreates the database.
+
 DROP DATABASE IF EXISTS restaurant_db;
 CREATE DATABASE restaurant_db;
 USE restaurant_db;
+
+-- Lookup list for the fixed preference tags shown in the UI.
+CREATE TABLE preference_tags (
+  preference_id INT AUTO_INCREMENT PRIMARY KEY,
+  name          VARCHAR(50) NOT NULL UNIQUE
+);
 
 CREATE TABLE customers (
   customer_id   INT AUTO_INCREMENT PRIMARY KEY,
   full_name     VARCHAR(100) NOT NULL,
   phone         CHAR(10) NOT NULL UNIQUE CHECK (phone REGEXP '^[0-9]{10}$'),
   email         VARCHAR(100),
-  preferences   VARCHAR(255),              -- e.g. "vegetarian, window seat"
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Login credentials for the customer portal. Kept separate from the customer
+-- profile so a walk-in booking can exist without a login account.
+CREATE TABLE customer_accounts (
+  account_id    INT AUTO_INCREMENT PRIMARY KEY,
+  customer_id   INT NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
+);
+
+-- Many-to-many bridge: one customer can have several preference tags,
+-- and one tag can belong to many customers. No comma-separated lists.
+CREATE TABLE customer_preferences (
+  customer_id   INT NOT NULL,
+  preference_id INT NOT NULL,
+  PRIMARY KEY (customer_id, preference_id),
+  INDEX idx_cp_preference (preference_id),
+  FOREIGN KEY (customer_id)   REFERENCES customers(customer_id) ON DELETE CASCADE,
+  FOREIGN KEY (preference_id) REFERENCES preference_tags(preference_id) ON DELETE CASCADE
 );
 
 CREATE TABLE restaurant_tables (
@@ -26,7 +54,7 @@ CREATE TABLE reservations (
   res_start      DATETIME NOT NULL,
   res_end        DATETIME NOT NULL,
   party_size     INT NOT NULL CHECK (party_size > 0),
-  status         ENUM('booked','seated','cancelled','no_show','completed') DEFAULT 'booked',
+  status         ENUM('pending','booked','seated','cancelled','no_show','completed') DEFAULT 'pending',
   FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
   FOREIGN KEY (table_id)    REFERENCES restaurant_tables(table_id),
   CHECK (res_end > res_start)

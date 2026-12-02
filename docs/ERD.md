@@ -16,6 +16,9 @@ erDiagram
     MENU_ITEMS ||--o{ ORDER_ITEMS : "priced as"
     ORDERS ||--o| BILLS : "paid by"
     BILLS ||..o{ AUDIT_LOG : "logs BILL_CREATED"
+    CUSTOMERS ||--o{ CUSTOMER_PREFERENCES : "has"
+    PREFERENCE_TAGS ||--o{ CUSTOMER_PREFERENCES : "classifies"
+    CUSTOMERS ||--o| CUSTOMER_ACCOUNTS : "logs in with"
 
     BRANCHES {
         INT branch_id PK
@@ -29,8 +32,21 @@ erDiagram
         CHAR_10 phone UK "CHECK 10 digits"
         VARCHAR_100 full_name
         VARCHAR_100 email
-        VARCHAR_255 preferences
         TIMESTAMP created_at
+    }
+    CUSTOMER_ACCOUNTS {
+        INT account_id PK
+        INT customer_id FK, UK
+        VARCHAR_255 password_hash "scrypt hash"
+        TIMESTAMP created_at
+    }
+    PREFERENCE_TAGS {
+        INT preference_id PK
+        VARCHAR_50 name UK
+    }
+    CUSTOMER_PREFERENCES {
+        INT customer_id PK, FK
+        INT preference_id PK, FK
     }
     RESTAURANT_TABLES {
         INT table_id PK
@@ -48,7 +64,7 @@ erDiagram
         DATETIME res_start
         DATETIME res_end "CHECK > res_start"
         INT party_size
-        ENUM status "booked/seated/cancelled/no_show/completed"
+        ENUM status "pending/booked/seated/cancelled/no_show/completed"
     }
     MENU_ITEMS {
         INT item_id PK
@@ -91,7 +107,7 @@ erDiagram
     }
 ```
 
-`AUDIT_LOG` is populated by a trigger rather than by a foreign key, so the relationship to `BILLS` is shown for documentation purposes only. Menu items are chain-wide and shared by all branches.
+`AUDIT_LOG` is populated by a trigger rather than by a foreign key, so the relationship to `BILLS` is shown for documentation purposes only. Menu items are chain-wide and shared by all branches. `v_customers` joins the two preference tables to present one display string; it stores no copy of that string.
 
 ## Cardinality summary
 
@@ -105,6 +121,7 @@ erDiagram
 | Order → Order items | 1 : N | FK with `ON DELETE CASCADE` |
 | Menu item → Order items | 1 : N | FK `order_items.item_id` |
 | Order → Bill | 1 : 0..1 | UNIQUE FK `bills.order_id` |
+| Customer → Preference tag | M : N | Composite PK `customer_preferences(customer_id, preference_id)` + two FKs |
 
 ## Normalization analysis
 
@@ -112,12 +129,14 @@ erDiagram
 
 - Every table has a primary key and atomic scalar columns.
 - `order_items` stores one dish per row — never a comma-separated basket.
-- **Deliberate exception:** `customers.preferences` stores a short comma-separated tag list (e.g. `vegetarian, window seat`) because the UI offers a fixed set of tags and the whole string is displayed/validated as one value. A strict 1NF redesign would move these to `customer_preferences(customer_id, preference)` with an FK; this is noted as a known scope limit. `audit_log.details` is likewise free-form text, acceptable for an append-only log.
+- Customer preferences are no longer a repeating group. `preference_tags` holds one tag per row and `customer_preferences` holds one customer–tag pair per row. The old comma-separated `customers.preferences` column is removed by `sql/09_normalization.sql`.
+- `audit_log.details` is free-form text, acceptable for an append-only log.
 
 ### Second normal form (2NF)
 
 - All non-key attributes depend on the whole primary key.
 - `order_items` uses a surrogate `order_item_id`; `quantity` and `unit_price` depend on the full `(order_id, item_id)` pair, not on either part alone.
+- `customer_preferences` has no non-key attribute: its composite key is the whole relationship, and the tag label lives only in `preference_tags`.
 - `restaurant_tables.table_number` is only unique together with `branch_id`, which is captured by the composite unique index `uq_branch_table_number`.
 
 ### Third normal form (3NF)
@@ -125,12 +144,15 @@ erDiagram
 - No transitive dependencies: customer data lives in `customers`, table attributes in `restaurant_tables`, dish price/category in `menu_items`, outlet details in `branches`.
 - `bills.subtotal`, `discount_amt`, `tax_amt` and `total` are **derived** values, intentionally stored as a financial snapshot. Storing them avoids recalculating historical bills if a menu price or tax rule changes — a standard accounting exception to strict 3NF.
 - `order_items.unit_price` is similarly a snapshot of `menu_items.price` at the moment of ordering.
+- `branch_id` on reservations/orders/bills is a controlled denormalization for branch-scoped reads; the authoritative branch comes from the table FK chain, and the duplicated value is never edited independently.
 
 ## Constraint checklist
 
 | Constraint | SQL / object |
 |---|---|
 | Unique 10-digit phone | `CHAR(10) UNIQUE CHECK (phone REGEXP '^[0-9]{10}$')` |
+| Unique preference tag | `preference_tags.name UNIQUE` |
+| One tag per customer | `PRIMARY KEY (customer_id, preference_id)` on `customer_preferences` |
 | Table capacity 1–20 | `CHECK (capacity BETWEEN 1 AND 20)` |
 | Table number unique per branch | `UNIQUE(branch_id, table_number)` |
 | End after start | `CHECK (res_end > res_start)` |

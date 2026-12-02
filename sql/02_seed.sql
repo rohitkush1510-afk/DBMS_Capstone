@@ -1,9 +1,29 @@
+-- 02/10 — Seed customers, preference links, tables and menu items.
+
 USE restaurant_db;
 
-INSERT INTO customers (full_name, phone, email, preferences) VALUES
-('Asha Rao','9000000001','asha@mail.com','vegetarian, window seat'),
-('Ben Carter','9000000002','ben@mail.com','no peanuts'),
-('Chen Wei','9000000003','chen@mail.com','extra spicy');
+INSERT INTO preference_tags (name) VALUES
+('none'), ('vegetarian'), ('non-vegetarian'), ('vegan'),
+('window seat'), ('no peanuts'), ('extra spicy'), ('quiet corner');
+
+INSERT INTO customers (full_name, phone, email) VALUES
+('Asha Rao','9000000001','asha@mail.com'),
+('Ben Carter','9000000002','ben@mail.com'),
+('Chen Wei','9000000003','chen@mail.com');
+
+-- Asha has two atomic rows instead of one comma-separated string.
+INSERT INTO customer_preferences (customer_id, preference_id)
+SELECT c.customer_id, p.preference_id FROM customers c
+JOIN preference_tags p ON p.name = 'vegetarian' WHERE c.phone = '9000000001';
+INSERT INTO customer_preferences (customer_id, preference_id)
+SELECT c.customer_id, p.preference_id FROM customers c
+JOIN preference_tags p ON p.name = 'window seat' WHERE c.phone = '9000000001';
+INSERT INTO customer_preferences (customer_id, preference_id)
+SELECT c.customer_id, p.preference_id FROM customers c
+JOIN preference_tags p ON p.name = 'no peanuts' WHERE c.phone = '9000000002';
+INSERT INTO customer_preferences (customer_id, preference_id)
+SELECT c.customer_id, p.preference_id FROM customers c
+JOIN preference_tags p ON p.name = 'extra spicy' WHERE c.phone = '9000000003';
 
 INSERT INTO restaurant_tables (table_number, capacity, location) VALUES
 ('T1',2,'indoor'),('T2',4,'indoor'),('T3',6,'outdoor'),('T4',4,'bar'),('T5',8,'indoor');

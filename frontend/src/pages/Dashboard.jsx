@@ -9,7 +9,7 @@ import { useBranch } from '../BranchContext.jsx';
 import { ErrorBox, money, PageHeader } from '../components/ui.jsx';
 
 const quickLinks = [
-  ['/reservations', CalendarPlus, 'Book a table'],
+  ['/reservations', CalendarPlus, 'New reservation'],
   ['/orders', ClipboardList, 'New order'],
   ['/menu', BookOpen, 'Explore menu'],
   ['/billing', ReceiptText, 'Create bill'],

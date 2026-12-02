@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, useNavigate } from 'react-router-dom';
 import {
   House, CalendarDays, UtensilsCrossed, BookOpen, ReceiptText,
-  UsersRound, ChartNoAxesCombined, Search, Menu as MenuIcon, Sun, Moon, Store,
+  UsersRound, ChartNoAxesCombined, Search, Menu as MenuIcon, Sun, Moon,
+  Store, LogOut,
 } from 'lucide-react';
 import RestaurantIcon from './components/RestaurantIcon.jsx';
+import { useAuth } from './AuthContext.jsx';
 import { useBranch } from './BranchContext.jsx';
+import Login from './pages/Login.jsx';
+import CustomerPortal from './pages/CustomerPortal.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Reservations from './pages/Reservations.jsx';
 import Orders from './pages/Orders.jsx';
@@ -24,8 +28,12 @@ const links = [
   ['/reports', 'Reports', ChartNoAxesCombined],
 ];
 
+const initials = name => (name || 'Admin')
+  .split(/\s+/).filter(Boolean).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+
 export default function App() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [dark, setDark] = useState(() => localStorage.getItem('dinedesk-theme') === 'dark');
   const [clock, setClock] = useState(new Date());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -47,6 +55,9 @@ export default function App() {
     const id = setInterval(() => setClock(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  if (!user) return <Login />;
+  if (user.role === 'customer') return <CustomerPortal />;
 
   return (
     <div className="layout">
@@ -89,9 +100,15 @@ export default function App() {
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
           <div className="admin-profile">
-            <div className="avatar">TN</div>
-            <div className="admin-meta"><b>Tarun Nehar</b><small>Admin · {clock.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</small></div>
+            <div className="avatar">{initials(user.name)}</div>
+            <div className="admin-meta">
+              <b>{user.name}</b>
+              <small>Admin · {clock.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</small>
+            </div>
           </div>
+          <button className="theme-btn logout-btn" onClick={logout} title="Log out">
+            <LogOut size={19} />
+          </button>
         </div>
 
         <Routes>
@@ -102,6 +119,7 @@ export default function App() {
           <Route path="/billing" element={<Billing />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="*" element={<Dashboard />} />
         </Routes>
       </main>
     </div>

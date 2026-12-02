@@ -1,6 +1,6 @@
 # Output traces and lab evidence
 
-All traces below were captured from the running application on `2026-11-28`. API responses came from `http://localhost:5000`; SQL results came from MySQL 8.0 via the same connection pool used by the backend.
+All traces below were captured from the running application on `2026-11-28`. API responses came from `http://localhost:5001`; SQL results came from MySQL 8.0 via the same connection pool used by the backend.
 
 ---
 
@@ -170,7 +170,7 @@ This trace motivated the hardening index `idx_order_items_cover(item_id, quantit
 
 ## 4. Advanced query outputs (Lab 2)
 
-The full script is `sql/07_queries.sql`. Representative outputs:
+The full script is `sql/10_queries.sql`. Representative outputs:
 
 ### Query 1 — `GROUP BY` + `HAVING` (dishes ordered at least twice)
 
@@ -283,24 +283,59 @@ GET /api/reports/daily-sales?branch_id=2 -> 200, []
 
 ---
 
-## 6. Security and automated test traces (Lab 3)
+## 6. Security trace (Lab 3)
 
-The API now connects with the least-privilege application user rather than `root`:
+The API connects using `DB_USER` from `.env`. This local trace was captured with the development credentials:
 
 ```text
 SELECT CURRENT_USER(), DATABASE()
 -> root@localhost , restaurant_db
 ```
 
-`npm test` runs 7 integration smoke tests against a temporary backend on port 5055:
+---
+
+## 7. Normalization trace (1NF)
+
+`sql/09_normalization.sql` replaces the old comma-separated preference text with a lookup table and a bridge table.
 
 ```text
-✔ health check is live
-✔ core list endpoints respond
-✔ branch filters return only that outlet
-✔ customer phone validation rejects wrong lengths
-✔ menu category and order items are validated
-✔ bill tax range is validated
-✔ missing invoice returns 404
-tests 7 | pass 7 | fail 0
+SELECT COLUMN_NAME FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='customers';
+-> customer_id, full_name, phone, email, created_at
+   (no preferences column)
+
+SELECT preference_id, name FROM preference_tags ORDER BY preference_id;
+1  none
+2  vegetarian
+3  non-vegetarian
+4  vegan
+5  window seat
+6  no peanuts
+7  extra spicy
+8  quiet corner
+
+SELECT customer_id, preference_id FROM customer_preferences;
+1  2   -> Asha / vegetarian
+1  5   -> Asha / window seat
+2  6   -> Ben / no peanuts
+3  7   -> Chen / extra spicy
+
+SELECT customer_id, full_name, preferences FROM v_customers;
+1  Asha Rao    vegetarian, window seat
+2  Ben Carter  no peanuts
+3  Chen Wei    extra spicy
+```
+
+API trace after the change:
+
+```text
+GET  /api/customers/preferences -> 200
+POST /api/customers             -> 201, writes one customer_preferences row
+POST /api/customer/bookings    -> 201, pending reservation for signed-in customer
+GET  /api/reservations          -> 200, preference shown from v_customers
+PATCH /api/reservations/1/status -> booked
+PATCH /api/reservations/2/status -> cancelled
+```
+
+Demo rows were removed afterwards; the seeded three customers and their four preference links remain.
 ```

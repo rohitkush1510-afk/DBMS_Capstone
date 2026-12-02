@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays, CalendarPlus, UsersRound, Armchair, Ban,
-  CircleCheck, House, TreePine, Wine, Inbox,
+  CircleCheck, House, TreePine, Wine, Inbox, Clock3, Mail, Phone, Check,
+  UserPlus,
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useBranch } from '../BranchContext.jsx';
@@ -9,42 +10,68 @@ import {
   Empty, ErrorBox, formatDateTime, PageHeader, StatusPill, tableLabel, useShowMore,
 } from '../components/ui.jsx';
 
+const FALLBACK_PREFERENCES = [
+  'none', 'vegetarian', 'non-vegetarian', 'vegan',
+  'window seat', 'no peanuts', 'extra spicy', 'quiet corner',
+];
 const sqlTime = v => (v && v.length === 16 ? `${v}:00` : v);
 const locationIcon = { indoor: House, outdoor: TreePine, bar: Wine };
+const statusWord = status => (
+  { booked: 'approved', cancelled: 'declined', seated: 'seated', completed: 'completed' }[status] || status
+);
+
+const blankForm = {
+  full_name: '', phone: '', email: '', preferences: 'none',
+  table_id: '', res_start: '', res_end: '', party_size: 2,
+};
 
 export default function Reservations() {
   const [rows, setRows] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [tables, setTables] = useState([]);
   const [available, setAvailable] = useState([]);
+  const [preferences, setPreferences] = useState(FALLBACK_PREFERENCES);
   const [filter, setFilter] = useState('all');
-  const [form, setForm] = useState({ customer_id: '', table_id: '', res_start: '', res_end: '', party_size: 2 });
+  const [form, setForm] = useState(blankForm);
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState('');
   const { branchId } = useBranch();
 
-  const load = useCallback(() => {
-    setError('');
-    const params = { params: { branch_id: branchId || undefined } };
-    Promise.all([api.get('/reservations', params), api.get('/customers'), api.get('/tables', params)])
-      .then(([r, c, t]) => {
-        setRows([...r.data].sort((a, b) => a.reservation_id - b.reservation_id));
-        setCustomers([...c.data].sort((a, b) => a.customer_id - b.customer_id));
-        setTables(t.data);
-      })
-      .catch(() => setError('Could not load reservations. Check the backend connection.'));
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setError('');
+    try {
+      const params = { params: { branch_id: branchId || undefined } };
+      const [r, t, p] = await Promise.all([
+        api.get('/reservations', params),
+        api.get('/tables', params),
+        api.get('/customers/preferences'),
+      ]);
+      setRows(r.data);
+      setTables(t.data);
+      setPreferences(p.data);
+    } catch {
+      if (!silent) setError('Could not load reservations. Check the backend connection.');
+    }
   }, [branchId]);
 
   useEffect(() => { load(); }, [load]);
 
+  // New customer requests appear without a page refresh.
+  useEffect(() => {
+    const timer = setInterval(() => load(true), 8000);
+    return () => clearInterval(timer);
+  }, [load]);
+
   useEffect(() => {
     if (!form.res_start || !form.res_end || !form.party_size) return;
+    let active = true;
     api.get('/tables/available', {
       params: {
         start: sqlTime(form.res_start), end: sqlTime(form.res_end),
         party: form.party_size, branch_id: branchId || undefined,
       },
-    }).then(r => setAvailable(r.data)).catch(() => setAvailable([]));
+    }).then(r => { if (active) setAvailable(r.data); })
+      .catch(() => { if (active) setAvailable([]); });
+    return () => { active = false; };
   }, [form.res_start, form.res_end, form.party_size, branchId]);
 
   const change = (key, value) => setForm(f => ({ ...f, [key]: value }));
@@ -55,14 +82,14 @@ export default function Reservations() {
     try {
       await api.post('/reservations', {
         ...form,
-        customer_id: Number(form.customer_id),
-        table_id: Number(form.table_id),
+        table_id: form.table_id ? Number(form.table_id) : undefined,
         res_start: sqlTime(form.res_start),
         res_end: sqlTime(form.res_end),
         party_size: Number(form.party_size),
+        branch_id: branchId || undefined,
       });
-      setMsg({ ok: true, text: 'Table booked successfully.' });
-      setForm({ customer_id: '', table_id: '', res_start: '', res_end: '', party_size: 2 });
+      setMsg({ ok: true, text: 'Table booked and guest saved to the customer directory.' });
+      setForm(blankForm);
       load();
     } catch (err) {
       setMsg({ ok: false, text: err.response?.data?.error || 'Could not book the table' });
@@ -70,23 +97,65 @@ export default function Reservations() {
   };
 
   const updateStatus = async (id, status) => {
+    setMsg(null);
     try {
       await api.patch(`/reservations/${id}/status`, { status });
-      setMsg({ ok: true, text: `Reservation #${id} marked ${status}.` });
+      setMsg({ ok: true, text: `Reservation #${id} ${statusWord(status)}.` });
       load();
     } catch (err) {
       setMsg({ ok: false, text: err.response?.data?.error || 'Update failed' });
     }
   };
 
+  const pending = rows.filter(r => r.status === 'pending');
   const visible = filter === 'all' ? rows : rows.filter(r => r.status === filter);
   const [shown, more] = useShowMore(visible, 6);
 
   return (
     <>
-      <PageHeader icon={<CalendarDays size={23} strokeWidth={2} />} title="Reservations" />
+      <PageHeader icon={<CalendarDays size={23} strokeWidth={2} />}
+        title="Reservations"
+        subtitle="Customer requests appear here automatically for approval." />
 
-      {error && <ErrorBox message={error} onRetry={load} />}
+      {error && <ErrorBox message={error} onRetry={() => load()} />}
+      {msg && <div className={`receipt-msg ${msg.ok ? 'ok' : 'bad'}`}>{msg.text}</div>}
+
+      <div className="card">
+        <div className="card-title">
+          <h3>Pending requests</h3>
+          <small className="live-label"><span className="live-dot" /> Live · {pending.length} waiting</small>
+        </div>
+        {pending.length === 0 ? (
+          <Empty icon={<Inbox size={28} />} text="No requests waiting for approval" />
+        ) : (
+          <div className="request-list">
+            {pending.map(r => (
+              <div className="request-row" key={r.reservation_id}>
+                <div className="request-info">
+                  <div className="request-heading">
+                    <b>#{r.reservation_id} · {r.full_name}</b>
+                    <StatusPill status={r.status} />
+                  </div>
+                  <div className="request-meta">
+                    <span><Phone size={13} /> {r.phone}</span>
+                    <span><Mail size={13} /> {r.email}</span>
+                    <span>{r.preferences}</span>
+                  </div>
+                  <small>{tableLabel(r)} · {formatDateTime(r.res_start)} → {formatDateTime(r.res_end)} · {r.party_size} guests</small>
+                </div>
+                <div className="request-actions">
+                  <button className="btn small success" onClick={() => updateStatus(r.reservation_id, 'booked')}>
+                    <Check size={14} /> Approve
+                  </button>
+                  <button className="btn small danger" onClick={() => updateStatus(r.reservation_id, 'cancelled')}>
+                    <Ban size={14} /> Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="card">
         <div className="card-title"><h3>Table map</h3><small>{tables.length} tables</small></div>
@@ -111,20 +180,54 @@ export default function Reservations() {
       </div>
 
       <div className="card">
-        <div className="card-title"><h3>New reservation</h3></div>
+        <div className="card-title"><h3>Admin direct booking</h3><small>Confirmed immediately</small></div>
+        <div className="admin-note">
+          <UserPlus size={16} />
+          <span>Enter the guest’s details — a new person is added to the customer directory automatically.</span>
+        </div>
         <form onSubmit={submit}>
           <div className="form-grid">
-            <select value={form.customer_id} onChange={e => change('customer_id', e.target.value)} required>
-              <option value="">Choose customer</option>
-              {customers.map(c => <option key={c.customer_id} value={c.customer_id}>#{c.customer_id} · {c.full_name}</option>)}
-            </select>
-            <select value={form.table_id} onChange={e => change('table_id', e.target.value)} required>
-              <option value="">Choose table</option>
-              {tables.map(t => <option key={t.table_id} value={t.table_id}>{tableLabel(t)} · {t.branch_name}</option>)}
-            </select>
-            <input type="datetime-local" value={form.res_start} onChange={e => change('res_start', e.target.value)} required />
-            <input type="datetime-local" value={form.res_end} onChange={e => change('res_end', e.target.value)} required />
-            <input type="number" min="1" placeholder="Guests" value={form.party_size} onChange={e => change('party_size', e.target.value)} required />
+            <div className="field">
+              <label>Guest name</label>
+              <input placeholder="Asha Rao" value={form.full_name}
+                onChange={e => change('full_name', e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Phone</label>
+              <input inputMode="numeric" maxLength={10} placeholder="10-digit phone" value={form.phone}
+                onChange={e => change('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} required />
+            </div>
+            <div className="field">
+              <label>Email</label>
+              <input type="email" placeholder="name@example.com" value={form.email}
+                onChange={e => change('email', e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Preference</label>
+              <select value={form.preferences} onChange={e => change('preferences', e.target.value)} required>
+                {preferences.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>Table</label>
+              <select value={form.table_id} onChange={e => change('table_id', e.target.value)}>
+                <option value="">Auto-assign best fit</option>
+                {tables.map(t => <option key={t.table_id} value={t.table_id}>{tableLabel(t)} · {t.branch_name?.replace('Amber Cutlery - ', '')}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>From</label>
+              <input type="datetime-local" value={form.res_start} onChange={e => change('res_start', e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>To</label>
+              <input type="datetime-local" value={form.res_end} onChange={e => change('res_end', e.target.value)} required />
+            </div>
+            <div className="field">
+              <label>Guests</label>
+              <input type="number" min="1" placeholder="Guests" value={form.party_size}
+                onChange={e => change('party_size', e.target.value)} required />
+            </div>
           </div>
           {available.length > 0 && (
             <div className="form-row" style={{ marginTop: 12 }}>
@@ -142,7 +245,6 @@ export default function Reservations() {
           )}
           <div style={{ marginTop: 14 }}><button className="btn"><CalendarPlus size={16} /> Book table</button></div>
         </form>
-        {msg && <div className={`receipt-msg ${msg.ok ? 'ok' : 'bad'}`}>{msg.text}</div>}
       </div>
 
       <div className="card">
@@ -150,6 +252,7 @@ export default function Reservations() {
           <h3>All reservations</h3>
           <select value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
             <option value="booked">Booked</option>
             <option value="seated">Seated</option>
             <option value="completed">Completed</option>
@@ -165,19 +268,29 @@ export default function Reservations() {
                   {shown.map(r => (
                     <tr key={r.reservation_id}>
                       <td>#{r.reservation_id}</td>
-                      <td><UsersRound size={14} /> {r.full_name}</td>
+                      <td>
+                        <div className="guest-cell">
+                          <b><UsersRound size={14} /> {r.full_name}</b>
+                          <small>{r.phone} · {r.email}</small>
+                          {r.preferences && <small>{r.preferences}</small>}
+                        </div>
+                      </td>
                       <td>{tableLabel(r)}</td>
                       <td>{formatDateTime(r.res_start)}</td>
                       <td>{formatDateTime(r.res_end)}</td>
                       <td>{r.party_size}</td>
                       <td><StatusPill status={r.status} /></td>
                       <td>
+                        {r.status === 'pending' && <>
+                          <button className="btn small success" onClick={() => updateStatus(r.reservation_id, 'booked')}><Check size={14} /> Approve</button>{' '}
+                          <button className="btn small danger" onClick={() => updateStatus(r.reservation_id, 'cancelled')}><Ban size={14} /> Decline</button>
+                        </>}
                         {r.status === 'booked' && <>
                           <button className="btn small" onClick={() => updateStatus(r.reservation_id, 'seated')}><Armchair size={14} /> Seat</button>{' '}
                           <button className="btn small danger" onClick={() => updateStatus(r.reservation_id, 'cancelled')}><Ban size={14} /> Cancel</button>
                         </>}
                         {r.status === 'seated' && <button className="btn small" onClick={() => updateStatus(r.reservation_id, 'completed')}><CircleCheck size={14} /> Complete</button>}
-                        {!['booked', 'seated'].includes(r.status) && <small>—</small>}
+                        {!['pending', 'booked', 'seated'].includes(r.status) && <small><Clock3 size={13} /> —</small>}
                       </td>
                     </tr>
                   ))}
