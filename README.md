@@ -57,6 +57,8 @@ npm start                   # http://localhost:5001/api/health
 ```
 
 > Quote passwords containing `#` in `.env`, otherwise dotenv treats the rest of the line as a comment.
+> The backend checks/creates `customer_accounts` on startup so customer login works on an existing database, but you should still run the SQL migrations for the full schema, views, triggers, and roles.
+> The backend checks/creates `customer_accounts` on startup so customer login works on an existing database, but you should still run the SQL migrations for the full schema, views, triggers, and roles.
 
 ### Frontend
 
@@ -66,13 +68,13 @@ npm install
 npm run dev                 # http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173. `npm run lint` and `npm run build` both pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and not committed.
+Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173. `npm run lint` and `npm run build` pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and should not be committed.
 
 ### Verify
 
 - `GET http://localhost:5001/api/health` → `{"ok": true}`
 - Open `http://localhost:5173` — the login screen appears.
-- Admin demo login: **admin / admin123** (override with `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `backend/.env`). The dashboard shows live reservation, order and revenue numbers.
+- Admin demo login uses `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `backend/.env` (the template defaults to **admin / admin123**; change it for real use). The dashboard shows live reservation, order and revenue numbers.
 - Customer login: create an account from the same screen, then book a table from the customer portal and track it under “My reservations”.
 - Select an outlet in the top bar (or use `?branch=2`) — dashboard, orders, reservations, billing and reports all filter to that branch.
 
@@ -87,7 +89,7 @@ Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to por
 │   ├── src/
 │   │   ├── server.js         # Express app + central error handler
 │   │   ├── auth.js           # scrypt passwords + signed tokens + role guard
-│   │   ├── db.js             # mysql2 connection pool (rest_app)
+│   │   ├── db.js             # mysql2 connection pool (configured via .env)
 │   │   ├── routes/           # auth, customer portal, branches, tables,
 │   │   │                     # reservations, menu, orders, billing, customers, reports
 │   │   └── services/
@@ -116,6 +118,7 @@ Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to por
 │   ├── 09_normalization.sql        # 1NF preference lookup + bridge + view
 │   ├── 10_queries.sql              # lab 2 query demos (optional)
 │   └── 11_customer_login.sql       # customer portal account table
+├── .gitignore                # ignores node_modules, env files, dist, logs
 └── docs/
     ├── ERD.md                # embedded Mermaid ER source
     ├── output-traces.md
@@ -163,9 +166,9 @@ The API repeats validation before writing (phone, email, preferences, menu categ
 
 | Lab | Implementation | Evidence |
 |---|---|---|
-| 1 — Modeling | 11 tables including `branches`, lookup + bridge tables for preferences, PK/FK, unique phone and bill-per-order, CHECK constraints, `order_items.unit_price` snapshot | `sql/01…`, `sql/08…`, `sql/09…`, [ERD](docs/ERD.md) |
+| 1 — Modeling | 12 tables including `branches`, lookup + bridge tables for preferences, PK/FK, unique phone and bill-per-order, CHECK constraints, `order_items.unit_price` snapshot | `sql/01…`, `sql/08…`, `sql/09…`, [ERD](docs/ERD.md) |
 | 2 — Querying | Multi-table joins in every list endpoint; `GROUP BY`/`HAVING`, correlated subqueries, `EXISTS`/`NOT EXISTS`, `UNION ALL`, window functions, `CASE` | `sql/10_queries.sql`, [output traces](docs/output-traces.md) |
-| 3 — Transactions / procedural / security | Explicit transactions in `POST /api/orders` and customer writes; stored procedure; four protective triggers + audit trigger; parameterized queries; roles `waiter_role` / `manager_role`; app user `rest_app` | `sql/03…`, `sql/04…`, `sql/07…`, `sql/09…` |
+| 3 — Transactions / procedural / security | Explicit transactions in `POST /api/orders` and customer writes; stored procedure; four protective triggers + audit trigger; parameterized queries; roles `waiter_role` / `manager_role`; app user `rest_app` (configurable in `.env`) | `sql/03…`, `sql/04…`, `sql/07…`, `sql/09…` |
 | 4 — Optimization / reporting | 10 named indexes, five views, `EXPLAIN` proof, daily sales chart, popular dish ranking | `sql/05…`, `sql/07…`, `sql/08…`, `sql/09…`, [EXPLAIN traces](docs/output-traces.md) |
 
 ---
@@ -242,4 +245,4 @@ The formal submission report is available as [PDF](docs/project-report.pdf). It 
 
 - `bills` amounts and `order_items.unit_price` are deliberate financial snapshots; branch IDs on orders/bills are a controlled denormalization for fast chain-wide reporting.
 - Reports support branch filtering but not arbitrary date ranges; export is print-to-PDF via the browser.
-- Authentication works at both levels: database roles (`waiter_role`, `manager_role`, `rest_app`) and the web app (scrypt-hashed customer passwords, signed bearer tokens, admin/customer route guards). The admin account is configured through `ADMIN_USERNAME` / `ADMIN_PASSWORD`; customer accounts are created from the login screen.
+- Authentication works at both levels: database roles (`waiter_role`, `manager_role`, `rest_app`) and the web app (scrypt-hashed customer passwords, signed bearer tokens, admin/customer route guards). The admin account is configured through `ADMIN_USERNAME` / `ADMIN_PASSWORD`; customer accounts are created from the login screen. Customer login can fall back to the API's startup schema check for `customer_accounts`, but full SQL migrations are still required for a complete install.

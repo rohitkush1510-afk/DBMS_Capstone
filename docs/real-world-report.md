@@ -2,11 +2,11 @@
 
 ## Context
 
-Amber Cutlery is a restaurant chain with three outlets (Central, Riverside and Airport), five to ten dining tables per outlet (indoor, outdoor and bar), a shared nine-dish menu, and a single admin workstation that can filter to any outlet. Before this system, bookings were written in a notebook and bills were calculated by hand. The application replaces that with one database-backed workflow that a host, a waiter and a manager can all use.
+Amber Cutlery is a restaurant chain with three outlets (Central, Riverside and Airport), five to ten dining tables per outlet (indoor, outdoor and bar), a shared nine-dish menu, and a web dashboard used by staff, with a separate customer portal for self-service booking. Before this system, bookings were written in a notebook and bills were calculated by hand. The application replaces that with one database-backed workflow.
 
 ## Primary users and workflows
 
-**Host / receptionist.** Searches free tables for a time window and party size, creates a reservation, and records customer preferences such as `window seat` or `no peanuts`. If two staff members try to book the same table for overlapping times, the database trigger rejects the second booking with a clear message — no manual cross-checking of the diary.
+**Host / receptionist.** Searches free tables for a time window and party size, creates a reservation, and records customer preferences such as `window seat` or `no peanuts`. If two staff members try to book the same table for overlapping times, the database trigger rejects the second booking with a clear message — no manual cross-checking of the diary. Customer self-service requests arrive as `pending` and are approved or declined by staff.
 
 **Waiter.** Marks a reservation as `seated`, creates an order from the menu, and moves it from `open` to `served`. Menu prices are copied into `order_items.unit_price` at order time, so a later price change never rewrites a customer's bill. Item selection and order creation happen in one transaction: if any dish is missing, nothing is partially saved.
 
@@ -32,4 +32,4 @@ Amber Cutlery is a restaurant chain with three outlets (Central, Riverside and A
 
 ## Scope and next steps
 
-The delivered system covers a three-outlet chain with a shared menu and a working admin/customer login. Other worthwhile additions are password reset/email verification, date-range report filters and CSV export. Preference tags are already fully normalized with a lookup table, a bridge table and a display view. These choices do not change the core workflows described above.
+The delivered system covers a three-outlet chain with a shared menu and a working admin/customer login. Other worthwhile additions are password reset/email verification, date-range report filters, CSV export, and deployment hardening around environment-managed credentials. Preference tags are already fully normalized with a lookup table, a bridge table and a display view. These choices do not change the core workflows described above.

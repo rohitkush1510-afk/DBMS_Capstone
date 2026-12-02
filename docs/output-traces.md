@@ -285,7 +285,7 @@ GET /api/reports/daily-sales?branch_id=2 -> 200, []
 
 ## 6. Security trace (Lab 3)
 
-The API connects using `DB_USER` from `.env`. This local trace was captured with the development credentials:
+The API connects using the credentials configured in `backend/.env` (`DB_USER` / `DB_PASSWORD`). For the least-privilege DB lab path, `sql/04_security.sql` provisions `rest_app`; in local development a root/dev MySQL user may be used instead. The trace below shows a local development capture:
 
 ```text
 SELECT CURRENT_USER(), DATABASE()

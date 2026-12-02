@@ -38,8 +38,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const onUnauthorized = () => setSession(null);
-    window.addEventListener('dinedesk:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('dinedesk:unauthorized', onUnauthorized);
+    window.addEventListener('amber-cutlery:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('amber-cutlery:unauthorized', onUnauthorized);
   }, []);
 
   return (

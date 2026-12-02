@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
 
-const SECRET = process.env.AUTH_SECRET || 'dinedesk-dev-secret-change-me';
+const SECRET = process.env.AUTH_SECRET || 'amber-cutlery-dev-secret-change-me';
 export const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123';
 export const ADMIN_NAME = process.env.ADMIN_NAME || 'Tarun Nehar';

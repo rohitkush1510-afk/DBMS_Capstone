@@ -34,7 +34,7 @@ const initials = name => (name || 'Admin')
 export default function App() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [dark, setDark] = useState(() => localStorage.getItem('dinedesk-theme') === 'dark');
+  const [dark, setDark] = useState(() => localStorage.getItem('amber-cutlery-theme') === 'dark');
   const [clock, setClock] = useState(new Date());
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -48,7 +48,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('dinedesk-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('amber-cutlery-theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   useEffect(() => {

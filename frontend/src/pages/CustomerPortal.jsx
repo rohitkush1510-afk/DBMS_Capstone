@@ -32,7 +32,7 @@ export default function CustomerPortal() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dark, setDark] = useState(() => localStorage.getItem('dinedesk-theme') === 'dark');
+  const [dark, setDark] = useState(() => localStorage.getItem('amber-cutlery-theme') === 'dark');
   const [now, setNow] = useState(() => Date.now());
 
   const branch = branches.find(b => String(b.branch_id) === String(branchId));
@@ -61,7 +61,7 @@ export default function CustomerPortal() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    localStorage.setItem('dinedesk-theme', dark ? 'dark' : 'light');
+    localStorage.setItem('amber-cutlery-theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   // Refresh "upcoming" once a minute without reading the clock during render.
