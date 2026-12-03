@@ -66,10 +66,11 @@ npm start                   # http://localhost:5001/api/health
 ```bash
 cd frontend
 npm install
+cp .env.example .env        # Windows: copy .env.example .env
 npm run dev                 # http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173. `npm run lint` and `npm run build` pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and should not be committed.
+Frontend settings live in `.env`: `VITE_API_BASE_URL` (default `/api`), `VITE_API_PROXY_TARGET` (default `http://localhost:5001`) and `VITE_PORT` (default `5173`). Vite proxies `/api` to the backend, so the browser only talks to port 5173. `npm run lint` and `npm run build` pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and should not be committed.
 
 ### Verify
 
@@ -98,6 +99,7 @@ Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to por
 │   │       ├── customerService.js    # auto find/create + preferences
 │   │       └── reservationService.js # slot validation + table assignment
 ├── frontend/
+│   ├── .env.example                     # API URL, proxy target, dev port
 │   ├── public/images/biryani-hero.jpg   # real photograph (Pexels)
 │   └── src/
 │       ├── App.jsx           # role-aware shell: admin dashboard or customer portal

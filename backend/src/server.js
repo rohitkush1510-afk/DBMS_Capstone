@@ -44,5 +44,5 @@ ensureAuthSchema()
   .catch(err => console.error('Auth schema check failed:', err.message))
   .finally(() => {
     app.listen(PORT, "0.0.0.0" , () =>
-      console.log(`API running on {PORT}`));
+      console.log("API running on " + PORT));
   });

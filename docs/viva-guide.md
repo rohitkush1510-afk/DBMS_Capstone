@@ -120,7 +120,7 @@ Indexes on `(status, res_start, res_end)`, branch/table/time and order/bill colu
 
 ### “Why port 5001?”
 
-It is the API service port. Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173 and there are no CORS/URL issues. Backend `.env`, `.env.example`, server fallback, proxy and docs all use 5001 consistently.
+It is the API service port. Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to port 5173 and there are no CORS/URL issues. Backend `.env`, `.env.example`, server fallback, frontend `.env` defaults and docs all use 5001 consistently. The proxy target can be changed with `VITE_API_PROXY_TARGET`.
 
 ### “Why is `dist` not in the project?”
 
