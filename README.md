@@ -76,24 +76,24 @@ npm run dev                 # http://localhost:5173
 
 Frontend settings live in `.env`: `VITE_API_BASE_URL` (default `/api`), `VITE_API_PROXY_TARGET` (default `http://localhost:5001`) and `VITE_PORT` (default `5173`). Vite proxies `/api` to the backend, so the browser only talks to port 5173. `npm run lint` and `npm run build` pass. `npm run build` generates `dist/` for static hosting/preview; it is ignored by Git and should not be committed.
 
-### Deploying on Render
+### Deploying on Railway + Vercel
 
-Create two Render services:
+1. **Backend and MySQL — Railway**
+   - Create a MySQL service, then a Web Service with root directory `backend`.
+   - Build command: `npm install`; start command: `npm start`.
+   - Add the database variables from `backend/.env.example` in the Railway service's Variables tab.
+   - When the backend and MySQL are in the same Railway project, `DB_HOST` can use the internal host (`mysql.railway.internal`, port `3306`). Otherwise use the public proxy host and port from the MySQL service's Connect tab.
+   - Add `AUTH_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `ADMIN_NAME` as well.
+   - Do not set `PORT`; Railway provides it.
+   - The backend root URL returns a JSON status response and `/api/health` is the health check.
 
-1. **Backend — Web Service**
-   - Root directory: `backend`
-   - Build command: `npm install`
-   - Start command: `npm start`
-   - Add the variables from `backend/.env.example` in the Render dashboard.
-   - Opening the backend URL now returns a small JSON status response; the API health check is at `/api/health`.
+2. **Frontend — Vercel**
+   - Import the repository and set the project Root Directory to `frontend`.
+   - Framework preset: Vite. Build command: `npm run build`. Output directory: `dist`.
+   - Add `VITE_API_BASE_URL=https://<your-backend>.up.railway.app/api` under Project Settings → Environment Variables for Production (and Preview if needed). No trailing slash.
+   - Redeploy after adding the variable. `frontend/vercel.json` rewrites all routes to `index.html` so refreshing a React Router page works.
 
-2. **Frontend — Static Site**
-   - Root directory: `frontend`
-   - Build command: `npm install && npm run build`
-   - Publish directory: `dist`
-   - Set `VITE_API_BASE_URL=https://<your-backend>.onrender.com/api` so the deployed UI calls the backend directly. No trailing slash.
-
-`Cannot GET /` on the backend URL meant no root route existed; that is fixed. The app UI lives on the separate static-site URL.
+`.env` is ignored by Git, so Vercel and Railway read their settings from their own dashboards, not from the repository.
 
 ### Verify
 
@@ -273,3 +273,7 @@ The formal submission report is available as [PDF](docs/project-report.pdf). It 
 - `bills` amounts and `order_items.unit_price` are deliberate financial snapshots; branch IDs on orders/bills are a controlled denormalization for fast chain-wide reporting.
 - Reports support branch filtering but not arbitrary date ranges; export is print-to-PDF via the browser.
 - Authentication works at both levels: database roles (`waiter_role`, `manager_role`, `rest_app`) and the web app (scrypt-hashed customer passwords, signed bearer tokens, admin/customer route guards). The admin account is configured through `ADMIN_USERNAME` / `ADMIN_PASSWORD`; customer accounts are created from the login screen. Customer login can fall back to the API's startup schema check for `customer_accounts`, but full SQL migrations are still required for a complete install.
+
+
+	
+Deployment Link : https://dbms-capstone-rho.vercel.app/
