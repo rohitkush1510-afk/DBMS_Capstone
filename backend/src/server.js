@@ -20,6 +20,14 @@ app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'Amber Cutlery API',
+    health: '/api/health',
+  });
+});
+
 app.use('/api/auth', auth);
 app.use('/api/branches', branches);
 app.use('/api/tables', tables);
