@@ -1,7 +1,3 @@
-/* Restaurant store
-Source: https://www.svgrepo.com/svg/234687/restaurant-store/
-License: SVG Repo License — https://www.svgrepo.com/page/licensing/#SVG%20Repo
- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools  */
 import { useId } from 'react';
 
 export default function RestaurantIcon(props) {

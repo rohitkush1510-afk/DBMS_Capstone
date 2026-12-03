@@ -1,13 +1,9 @@
--- 05/10 — Base reporting views and lookup indexes.
-
 USE restaurant_db;
 
--- Indexes for common lookups (optimization lab)
 CREATE INDEX idx_res_table_time ON reservations(table_id, res_start, res_end);
 CREATE INDEX idx_orders_res     ON orders(reservation_id);
 CREATE INDEX idx_bills_paid_at  ON bills(paid_at);
 
--- Daily sales report view
 CREATE VIEW v_daily_sales AS
 SELECT DATE_FORMAT(paid_at, '%Y-%m-%d') AS sale_date,
        COUNT(*)      AS bills_count,
@@ -18,7 +14,6 @@ SELECT DATE_FORMAT(paid_at, '%Y-%m-%d') AS sale_date,
 FROM bills
 GROUP BY DATE_FORMAT(paid_at, '%Y-%m-%d');
 
--- Popular dishes view
 CREATE VIEW v_popular_dishes AS
 SELECT m.item_id, m.name, m.category,
        SUM(oi.quantity) AS times_ordered,

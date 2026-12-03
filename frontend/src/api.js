@@ -4,7 +4,6 @@ export const AUTH_STORAGE_KEY = 'amber-cutlery-auth';
 
 export const api = axios.create({ baseURL: '/api' });
 
-
 api.interceptors.request.use(config => {
   try {
     const session = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
@@ -16,7 +15,6 @@ api.interceptors.request.use(config => {
   }
   return config;
 });
-
 
 api.interceptors.response.use(
   response => response,

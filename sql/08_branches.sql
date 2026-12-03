@@ -1,6 +1,3 @@
--- 08/10 — Restaurant-chain support. Run after 07_hardening.sql.
--- Existing rows are assigned to branch 1 automatically; safe to re-run.
-
 USE restaurant_db;
 
 CREATE TABLE IF NOT EXISTS branches (
@@ -21,7 +18,6 @@ INSERT INTO branches (name, city, address)
 SELECT 'Amber Cutlery - Airport', 'Bengaluru', 'Terminal 1, Airport Road'
 WHERE NOT EXISTS (SELECT 1 FROM branches WHERE name = 'Amber Cutlery - Airport');
 
--- Add branch_id with a default so all pre-existing data belongs to branch 1.
 SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='restaurant_tables' AND COLUMN_NAME='branch_id')=0,
   'ALTER TABLE restaurant_tables ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_tables_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
@@ -38,7 +34,6 @@ SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA
   'ALTER TABLE bills ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_bills_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- Table numbers are unique within a branch, not globally.
 SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='restaurant_tables' AND INDEX_NAME='table_number')>0,
   'ALTER TABLE restaurant_tables DROP INDEX table_number', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
@@ -47,7 +42,6 @@ SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCH
   'CREATE UNIQUE INDEX uq_branch_table_number ON restaurant_tables(branch_id, table_number)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- Sample tables for the other outlets (T1 is intentionally reused per branch).
 INSERT INTO restaurant_tables (branch_id, table_number, capacity, location)
 SELECT 2, 'T1', 4, 'indoor'  WHERE NOT EXISTS (SELECT 1 FROM restaurant_tables WHERE branch_id=2 AND table_number='T1');
 INSERT INTO restaurant_tables (branch_id, table_number, capacity, location)
@@ -59,7 +53,6 @@ SELECT 3, 'T1', 2, 'indoor'  WHERE NOT EXISTS (SELECT 1 FROM restaurant_tables W
 INSERT INTO restaurant_tables (branch_id, table_number, capacity, location)
 SELECT 3, 'T2', 8, 'indoor'  WHERE NOT EXISTS (SELECT 1 FROM restaurant_tables WHERE branch_id=3 AND table_number='T2');
 
--- Branch-scoped indexes.
 SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='reservations' AND INDEX_NAME='idx_res_branch_table_time')=0,
   'CREATE INDEX idx_res_branch_table_time ON reservations(branch_id, table_id, res_start, res_end)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
@@ -74,8 +67,6 @@ PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 DELIMITER $$
 
--- Overlap checks are now scoped to a branch: T1 in Central and T1 in Airport
--- are different physical tables and may be booked at the same time.
 DROP TRIGGER IF EXISTS trg_no_overlap$$
 CREATE TRIGGER trg_no_overlap BEFORE INSERT ON reservations
 FOR EACH ROW
@@ -109,7 +100,6 @@ BEGIN
   END IF;
 END$$
 
--- Branch-aware billing: the bill inherits the branch of the order's reservation.
 DROP PROCEDURE IF EXISTS sp_generate_bill$$
 CREATE PROCEDURE sp_generate_bill(
   IN p_order_id INT,
@@ -167,8 +157,6 @@ END$$
 
 DELIMITER ;
 
--- Branch-filtered reporting views. The original global views remain unchanged
--- so existing screens keep working.
 CREATE OR REPLACE VIEW v_branch_daily_sales AS
 SELECT b.branch_id, br.name AS branch_name,
        DATE_FORMAT(b.paid_at, '%Y-%m-%d') AS sale_date,

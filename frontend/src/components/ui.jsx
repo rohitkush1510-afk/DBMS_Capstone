@@ -59,7 +59,6 @@ export function StatusPill({ status }) {
   return <span className={`pill ${tone}`}><Icon size={14} strokeWidth={2} /> {status}</span>;
 }
 
-// Long lists stay scannable: show a short first page, then reveal the rest.
 export function useShowMore(items, initial = 6) {
   const [expanded, setExpanded] = useState(false);
   const all = Array.isArray(items) ? items : [];
@@ -79,8 +78,6 @@ export function money(value) {
   return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// MySQL DATE/TIMESTAMP values arrive as UTC Date objects. Format them in the
-// visitor's local time so a 00:00 IST date doesn't appear as the previous day.
 export function formatDateTime(value) {
   if (!value) return '—';
   const d = new Date(value);

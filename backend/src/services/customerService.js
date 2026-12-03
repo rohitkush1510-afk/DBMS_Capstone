@@ -1,14 +1,10 @@
 import { pool } from '../db.js';
 
-// Preference options come from the database lookup table, so the UI and the
-// API share one source of truth.
 export async function allowedPreferences(conn = pool) {
   const [rows] = await conn.query('SELECT name FROM preference_tags ORDER BY preference_id');
   return rows.map(row => row.name);
 }
 
-// Replaces a customer's preference links inside an existing transaction.
-// "none" is a UI sentinel meaning "no preference row".
 export async function setCustomerPreferences(conn, customerId, preference) {
   await conn.query('DELETE FROM customer_preferences WHERE customer_id=?', [customerId]);
   if (!preference || preference === 'none') return;
@@ -38,9 +34,6 @@ export function validateCustomerDetails({ full_name, phone, email }) {
   return null;
 }
 
-// Finds a customer by phone and refreshes their details, or inserts a new row.
-// Every booking (customer portal or admin) goes through here so the customer
-// directory is always populated for a new person.
 export async function findOrCreateCustomer(conn, { full_name, phone, email, preferences }) {
   const [found] = await conn.query(
     'SELECT customer_id FROM customers WHERE phone=? FOR UPDATE', [phone]);

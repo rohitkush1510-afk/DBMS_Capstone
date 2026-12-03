@@ -25,8 +25,6 @@ export default function Reports() {
 
   useEffect(() => { load(); }, [load]);
 
-  // sale_date arrives as a plain 'YYYY-MM-DD' string from the API, so no Date
-  // conversion (and no timezone shift) is needed here.
   const prettyDate = s => {
     const [y, m, d] = String(s).slice(0, 10).split('-');
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m) - 1] || m;

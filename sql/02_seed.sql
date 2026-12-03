@@ -1,5 +1,3 @@
--- 02/10 — Seed customers, preference links, tables and menu items.
-
 USE restaurant_db;
 
 INSERT INTO preference_tags (name) VALUES
@@ -11,7 +9,6 @@ INSERT INTO customers (full_name, phone, email) VALUES
 ('Ben Carter','9000000002','ben@mail.com'),
 ('Chen Wei','9000000003','chen@mail.com');
 
--- Asha has two atomic rows instead of one comma-separated string.
 INSERT INTO customer_preferences (customer_id, preference_id)
 SELECT c.customer_id, p.preference_id FROM customers c
 JOIN preference_tags p ON p.name = 'vegetarian' WHERE c.phone = '9000000001';

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { pool } from '../db.js';
 const r = Router();
 
-// All paid bills, so a customer's invoice can be opened again instead of regenerated.
 r.get('/bills', async (req, res, next) => {
   try {
     const id = Number(req.query.branch_id);
@@ -22,7 +21,6 @@ r.get('/bills', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Calls the stored procedure (transactional, atomic)
 r.post('/generate', async (req, res, next) => {
   try {
     const { order_id, discount_pct = 0, tax_pct = 5 } = req.body;
@@ -43,7 +41,6 @@ r.post('/generate', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Invoice = bill + line items + customer
 r.get('/invoice/:orderId', async (req, res, next) => {
   try {
     const [[bill]] = await pool.query(`

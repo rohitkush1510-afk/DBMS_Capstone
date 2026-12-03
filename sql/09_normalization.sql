@@ -1,8 +1,3 @@
--- 09/10 — Normalization migration. Run after 08_branches.sql.
--- Removes the comma-separated customers.preferences repeating group (1NF)
--- and replaces it with a lookup table plus a many-to-many bridge table.
--- Safe to re-run: a fresh 01_schema.sql install has no legacy column.
-
 USE restaurant_db;
 
 CREATE TABLE IF NOT EXISTS preference_tags (
@@ -14,7 +9,6 @@ INSERT IGNORE INTO preference_tags (name) VALUES
 ('none'), ('vegetarian'), ('non-vegetarian'), ('vegan'),
 ('window seat'), ('no peanuts'), ('extra spicy'), ('quiet corner');
 
--- The waiter role can read tags and manage a customer's preference links.
 GRANT SELECT ON restaurant_db.preference_tags TO 'waiter_role';
 GRANT SELECT, INSERT, UPDATE, DELETE ON restaurant_db.customer_preferences TO 'waiter_role';
 GRANT SELECT, INSERT, UPDATE ON restaurant_db.customers TO 'waiter_role';
@@ -36,7 +30,6 @@ SET @s := IF(
   'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- Convert legacy "vegetarian, window seat" text into atomic bridge rows.
 SET @legacy_exists := (
   SELECT COUNT(*) FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='customers' AND COLUMN_NAME='preferences');
@@ -56,8 +49,6 @@ SET @s := IF(@legacy_exists = 0, 'SELECT 1',
   'ALTER TABLE customers DROP COLUMN preferences');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
--- Presentation view: screens keep reading one "preferences" string, but the
--- stored data stays normalized. The view is not a stored copy.
 CREATE OR REPLACE VIEW v_customers AS
 SELECT c.customer_id, c.full_name, c.phone, c.email, c.created_at,
        COALESCE(GROUP_CONCAT(p.name ORDER BY p.name SEPARATOR ', '), '') AS preferences

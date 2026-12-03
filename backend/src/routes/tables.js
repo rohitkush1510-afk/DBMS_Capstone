@@ -7,7 +7,6 @@ const branchFilter = value => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
-// Tables free at a given time (uses the reservation index)
 r.get('/available', async (req, res, next) => {
   try {
     const { start, end, party, branch_id } = req.query;

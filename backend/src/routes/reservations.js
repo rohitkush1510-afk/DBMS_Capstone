@@ -10,8 +10,6 @@ import {
 
 const r = Router();
 
-// Admin list: customer contact details are included so requests can be reviewed
-// without opening the Customers page.
 r.get('/', async (req, res, next) => {
   try {
     const branch = branchId(req.query.branch_id);
@@ -30,8 +28,6 @@ r.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Admin direct booking. The admin enters the guest's details inline; the
-// backend finds or creates the customer in the directory, then books the table.
 r.post('/', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
@@ -91,7 +87,6 @@ r.post('/', async (req, res, next) => {
   }
 });
 
-// Admin approve (booked) / decline (cancelled) and the status lifecycle.
 r.patch('/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body;

@@ -42,7 +42,6 @@ export default function Billing() {
     } finally { setBusy(false); }
   };
 
-  // A link such as /billing?order=3 re-opens an existing bill instead of making a new one.
   useEffect(() => {
     const id = params.get('order');
     if (!id) return;

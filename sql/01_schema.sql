@@ -1,10 +1,7 @@
--- 01/10 — Base schema. Run first; this recreates the database.
-
 DROP DATABASE IF EXISTS restaurant_db;
 CREATE DATABASE restaurant_db;
 USE restaurant_db;
 
--- Lookup list for the fixed preference tags shown in the UI.
 CREATE TABLE preference_tags (
   preference_id INT AUTO_INCREMENT PRIMARY KEY,
   name          VARCHAR(50) NOT NULL UNIQUE
@@ -18,8 +15,6 @@ CREATE TABLE customers (
   created_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Login credentials for the customer portal. Kept separate from the customer
--- profile so a walk-in booking can exist without a login account.
 CREATE TABLE customer_accounts (
   account_id    INT AUTO_INCREMENT PRIMARY KEY,
   customer_id   INT NOT NULL UNIQUE,
@@ -28,8 +23,6 @@ CREATE TABLE customer_accounts (
   FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
 );
 
--- Many-to-many bridge: one customer can have several preference tags,
--- and one tag can belong to many customers. No comma-separated lists.
 CREATE TABLE customer_preferences (
   customer_id   INT NOT NULL,
   preference_id INT NOT NULL,
@@ -81,7 +74,7 @@ CREATE TABLE order_items (
   order_id      INT NOT NULL,
   item_id       INT NOT NULL,
   quantity      INT NOT NULL CHECK (quantity > 0),
-  unit_price    DECIMAL(10,2) NOT NULL,     -- price snapshot at order time
+  unit_price    DECIMAL(10,2) NOT NULL,
   FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
   FOREIGN KEY (item_id)  REFERENCES menu_items(item_id)
 );

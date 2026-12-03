@@ -16,9 +16,7 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      // ui.jsx intentionally shares formatters/hooks with the components that use them.
       'react-refresh/only-export-components': 'off',
-      // Initial data fetches legitimately reset error/loading state as they start.
       'react-hooks/set-state-in-effect': 'off',
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },

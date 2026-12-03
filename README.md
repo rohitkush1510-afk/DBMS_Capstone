@@ -56,6 +56,7 @@ cp .env.example .env        # Windows: copy .env.example .env
 npm start                   # http://localhost:5001/api/health
 ```
 
+> Database connection settings live in `.env`: `DB_HOST`, `DB_PORT` (defaults to `3306`), `DB_USER`, `DB_PASSWORD` and `DB_NAME`.
 > Quote passwords containing `#` in `.env`, otherwise dotenv treats the rest of the line as a comment.
 > The backend checks/creates `customer_accounts` on startup so customer login works on an existing database, but you should still run the SQL migrations for the full schema, views, triggers, and roles.
 > The backend checks/creates `customer_accounts` on startup so customer login works on an existing database, but you should still run the SQL migrations for the full schema, views, triggers, and roles.
@@ -117,7 +118,8 @@ Vite proxies `/api` to `http://localhost:5001`, so the browser only talks to por
 │   ├── 08_branches.sql             # chain/branch migration
 │   ├── 09_normalization.sql        # 1NF preference lookup + bridge + view
 │   ├── 10_queries.sql              # lab 2 query demos (optional)
-│   └── 11_customer_login.sql       # customer portal account table
+│   ├── 11_customer_login.sql       # customer portal account table
+│   └── restaurant_db_dump.sql      # all scripts combined into one import file
 ├── .gitignore                # ignores node_modules, env files, dist, logs
 └── docs/
     ├── ERD.md                # embedded Mermaid ER source

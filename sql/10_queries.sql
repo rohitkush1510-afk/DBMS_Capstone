@@ -1,10 +1,5 @@
--- 10/10 — Optional Lab 2 query demos. Run last, after every migration.
-
 USE restaurant_db;
 
--- Each query demonstrates a different required technique.
-
--- 1. GROUP BY + HAVING: dishes ordered at least twice.
 SELECT m.name, m.category,
        SUM(oi.quantity) AS times_ordered,
        SUM(oi.quantity * oi.unit_price) AS revenue
@@ -14,7 +9,6 @@ GROUP BY m.item_id, m.name, m.category
 HAVING SUM(oi.quantity) >= 2
 ORDER BY times_ordered DESC;
 
--- 2. Correlated subqueries: reservation and order counts per customer.
 SELECT c.customer_id, c.full_name,
        (SELECT COUNT(*) FROM reservations r WHERE r.customer_id = c.customer_id) AS reservation_count,
        (SELECT COUNT(*) FROM orders o
@@ -23,7 +17,6 @@ SELECT c.customer_id, c.full_name,
 FROM customers c
 ORDER BY reservation_count DESC, c.customer_id;
 
--- 3. NOT EXISTS: tables free at a requested slot (safer than NOT IN).
 SELECT t.table_id, t.table_number, t.capacity, t.location
 FROM restaurant_tables t
 WHERE t.is_active = TRUE
@@ -37,7 +30,6 @@ WHERE t.is_active = TRUE
   )
 ORDER BY t.capacity;
 
--- 4. EXISTS: customers who have actually paid a bill.
 SELECT c.customer_id, c.full_name
 FROM customers c
 WHERE EXISTS (
@@ -49,7 +41,6 @@ WHERE EXISTS (
 )
 ORDER BY c.customer_id;
 
--- 5. UNION ALL: currently active reservations from two status buckets.
 SELECT r.reservation_id, 'booked' AS bucket, c.full_name, t.table_number, r.res_start
 FROM reservations r
 JOIN customers c ON c.customer_id = r.customer_id
@@ -63,14 +54,12 @@ JOIN restaurant_tables t ON t.table_id = r.table_id
 WHERE r.status = 'seated'
 ORDER BY res_start;
 
--- 6. Window functions: overall and per-category revenue ranks.
 SELECT name, category, revenue,
        RANK() OVER (ORDER BY revenue DESC) AS revenue_rank,
        DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS category_rank
 FROM v_popular_dishes
 ORDER BY revenue_rank;
 
--- 7. CASE expression: human-readable order stage.
 SELECT order_id, status,
        CASE status
          WHEN 'open'   THEN 'Kitchen queue'

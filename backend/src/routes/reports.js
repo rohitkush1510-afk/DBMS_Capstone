@@ -8,8 +8,6 @@ const branchParam = req => {
 };
 
 r.get('/daily-sales', async (req, res, next) => {
-  // DATE_FORMAT keeps the calendar date as a string. A raw DATE is converted by the
-  // driver into a UTC Date, which can appear as the previous day in the browser.
   try {
     const branch = branchParam(req);
     const source = branch ? 'v_branch_daily_sales' : 'v_daily_sales';

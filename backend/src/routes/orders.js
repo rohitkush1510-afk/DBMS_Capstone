@@ -22,7 +22,6 @@ r.get('/', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Move an order through its lifecycle: open -> served -> paid (billing sets paid).
 r.patch('/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -35,12 +34,11 @@ r.patch('/:id/status', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Create an order and its items in ONE transaction (all-or-nothing)
 r.post('/', async (req, res, next) => {
   const conn = await pool.getConnection();
   let inTransaction = false;
   try {
-    const { reservation_id, items } = req.body; // items: [{item_id, quantity}]
+    const { reservation_id, items } = req.body;
 
     if (!isPositiveInt(reservation_id)) {
       return res.status(400).json({ error: 'Select a valid reservation' });
@@ -71,14 +69,14 @@ r.post('/', async (req, res, next) => {
       if (!m) throw new Error(`Menu item ${it.item_id} not found`);
       await conn.query(
         'INSERT INTO order_items (order_id,item_id,quantity,unit_price) VALUES (?,?,?,?)',
-        [o.insertId, it.item_id, it.quantity, m.price]);  // price snapshot
+        [o.insertId, it.item_id, it.quantity, m.price]);
     }
     await conn.commit();
     inTransaction = false;
     res.status(201).json({ order_id: o.insertId });
   } catch (e) {
     if (inTransaction) {
-      try { await conn.rollback(); } catch { /* connection already closed */ }
+      try { await conn.rollback(); } catch { }
     }
     next(e);
   } finally {

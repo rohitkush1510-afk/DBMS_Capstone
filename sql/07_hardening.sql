@@ -1,6 +1,3 @@
--- 07/10 — Lab 3 hardening. Run after 06_reservation_requests.sql.
--- Replaces the 03 triggers/procedure with safer versions and adds indexes.
-
 USE restaurant_db;
 
 DROP TRIGGER IF EXISTS trg_no_overlap;
@@ -10,7 +7,6 @@ DROP TRIGGER IF EXISTS trg_party_fits_capacity_update;
 
 DELIMITER $$
 
--- INSERT protection: active reservations cannot overlap on the same table.
 CREATE TRIGGER trg_no_overlap BEFORE INSERT ON reservations
 FOR EACH ROW
 BEGIN
@@ -26,7 +22,6 @@ BEGIN
   END IF;
 END$$
 
--- INSERT protection: the guest count must fit the chosen table.
 CREATE TRIGGER trg_party_fits_capacity BEFORE INSERT ON reservations
 FOR EACH ROW
 BEGIN
@@ -36,7 +31,6 @@ BEGIN
   END IF;
 END$$
 
--- UPDATE protection: a table change or larger party must still fit.
 CREATE TRIGGER trg_party_fits_capacity_update BEFORE UPDATE ON reservations
 FOR EACH ROW
 BEGIN
@@ -46,7 +40,6 @@ BEGIN
   END IF;
 END$$
 
--- UPDATE protection: a reschedule or status change cannot create an overlap.
 CREATE TRIGGER trg_no_overlap_update BEFORE UPDATE ON reservations
 FOR EACH ROW
 BEGIN
@@ -65,8 +58,6 @@ END$$
 
 DROP PROCEDURE IF EXISTS sp_generate_bill$$
 
--- Atomic billing with an exception handler, explicit isolation level,
--- and a server-side duplicate-bill guard (the API guard is only a fast path).
 CREATE PROCEDURE sp_generate_bill(
   IN p_order_id INT,
   IN p_discount_pct DECIMAL(5,2),
@@ -118,7 +109,6 @@ END$$
 
 DELIMITER ;
 
--- Lab 4 indexes. Guarded so the script can be re-run safely.
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.STATISTICS
     WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='reservations'

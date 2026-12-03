@@ -7,13 +7,11 @@ const BranchContext = createContext({
   setBranchId: () => {},
 });
 
-// One outlet selection shared by every page. '' means "all branches".
 export function BranchProvider({ children }) {
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchIdState] = useState(
     () => new URLSearchParams(window.location.search).get('branch') || '');
 
-  // Keep the selected outlet shareable via ?branch=2.
   const setBranchId = value => {
     setBranchIdState(value);
     const url = new URL(window.location.href);

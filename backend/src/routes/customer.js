@@ -32,7 +32,6 @@ r.get('/reservations', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Logged-in customers book for themselves; the customer row already exists.
 r.post('/bookings', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {

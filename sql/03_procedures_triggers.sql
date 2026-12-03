@@ -1,10 +1,6 @@
--- 03/10 — Initial triggers and billing procedure.
--- Later replaced by 07_hardening.sql and 08_branches.sql.
-
 USE restaurant_db;
 DELIMITER $$
 
--- Prevents double-booking: a table may not have overlapping active reservations
 CREATE TRIGGER trg_no_overlap BEFORE INSERT ON reservations
 FOR EACH ROW
 BEGIN
@@ -20,7 +16,6 @@ BEGIN
   END IF;
 END$$
 
--- Audit trail for every bill
 CREATE TRIGGER trg_bill_audit AFTER INSERT ON bills
 FOR EACH ROW
 BEGIN
@@ -28,7 +23,6 @@ BEGIN
   VALUES ('BILL_CREATED', CONCAT('order=', NEW.order_id, ' total=', NEW.total));
 END$$
 
--- Atomic bill generation: computes subtotal, discount, tax, total in one transaction
 CREATE PROCEDURE sp_generate_bill(IN p_order_id INT, IN p_discount_pct DECIMAL(5,2), IN p_tax_pct DECIMAL(5,2))
 BEGIN
   DECLARE v_subtotal DECIMAL(10,2);

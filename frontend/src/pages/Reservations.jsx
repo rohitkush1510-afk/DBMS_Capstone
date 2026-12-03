@@ -55,7 +55,6 @@ export default function Reservations() {
 
   useEffect(() => { load(); }, [load]);
 
-  // New customer requests appear without a page refresh.
   useEffect(() => {
     const timer = setInterval(() => load(true), 8000);
     return () => clearInterval(timer);

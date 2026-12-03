@@ -10,8 +10,6 @@ import {
 
 const r = Router();
 
-// One-time bootstrap so the login feature works on an existing database
-// without a manual migration. sql/11_customer_login.sql does the same thing.
 export async function ensureAuthSchema() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS customer_accounts (
@@ -112,7 +110,6 @@ r.post('/signup', async (req, res, next) => {
 
     let customerId;
     if (found.length) {
-      // The person may already be in the directory from a previous booking.
       customerId = found[0].customer_id;
       await conn.query(
         'UPDATE customers SET full_name=?, email=? WHERE customer_id=?',

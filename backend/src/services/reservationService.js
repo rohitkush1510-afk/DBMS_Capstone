@@ -1,5 +1,3 @@
-// Shared slot/table helpers used by both admin booking and the customer portal.
-
 export const STATUSES = ['pending', 'booked', 'seated', 'cancelled', 'no_show', 'completed'];
 export const ACTIVE_STATUSES = ['pending', 'booked', 'seated'];
 
@@ -29,8 +27,6 @@ export function slotRange(res_start, res_end) {
   };
 }
 
-// Returns a free table that fits the party, either the explicitly selected one
-// or the smallest suitable table available for the slot.
 export async function findTableForSlot(conn, { party, branch, start, end, tableId = null }) {
   const activePlaceholders = ACTIVE_STATUSES.map(() => '?').join(',');
 

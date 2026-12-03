@@ -53,7 +53,6 @@ export default function CustomerPortal() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Keep approval status fresh without a manual refresh.
   useEffect(() => {
     const id = setInterval(() => load(true), 8000);
     return () => clearInterval(id);
@@ -64,7 +63,6 @@ export default function CustomerPortal() {
     localStorage.setItem('amber-cutlery-theme', dark ? 'dark' : 'light');
   }, [dark]);
 
-  // Refresh "upcoming" once a minute without reading the clock during render.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(id);

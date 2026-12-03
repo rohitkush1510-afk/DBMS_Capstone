@@ -8,14 +8,11 @@ import {
 const r = Router();
 const adminOnly = requireAuth(['admin']);
 
-// Public: the signup screen needs the allowed preference list.
 r.get('/preferences', async (req, res, next) => {
   try { res.json(await allowedPreferences()); }
   catch (e) { next(e); }
 });
 
-// Admin directory. Customers are created automatically by signup/booking,
-// so this is read-only.
 r.get('/', adminOnly, async (req, res, next) => {
   try {
     const [rows] = await pool.query(`
@@ -28,8 +25,6 @@ r.get('/', adminOnly, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Kept for administrative/intake use outside the main UI. New bookings use the
-// same findOrCreateCustomer helper, so the directory stays in sync.
 r.post('/', adminOnly, async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
@@ -53,7 +48,6 @@ r.post('/', adminOnly, async (req, res, next) => {
   }
 });
 
-// Order history per customer
 r.get('/:id/history', adminOnly, async (req, res, next) => {
   try {
     const [rows] = await pool.query(`

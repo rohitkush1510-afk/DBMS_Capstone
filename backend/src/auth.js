@@ -51,7 +51,6 @@ export function verifyToken(token) {
   }
 }
 
-// Route guard: reads "Authorization: Bearer <token>" and optionally checks the role.
 export function requireAuth(roles = []) {
   return (req, res, next) => {
     const [scheme, token] = (req.headers.authorization || '').split(' ');
