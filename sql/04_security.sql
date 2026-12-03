@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 CREATE ROLE IF NOT EXISTS 'waiter_role', 'manager_role';
 

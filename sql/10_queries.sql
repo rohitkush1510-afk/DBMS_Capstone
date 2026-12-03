@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 SELECT m.name, m.category,
        SUM(oi.quantity) AS times_ordered,

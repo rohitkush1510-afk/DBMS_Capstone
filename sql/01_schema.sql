@@ -1,6 +1,6 @@
-DROP DATABASE IF EXISTS restaurant_db;
-CREATE DATABASE restaurant_db;
-USE restaurant_db;
+DROP DATABASE IF EXISTS restaurant;
+CREATE DATABASE restaurant;
+USE restaurant;
 
 CREATE TABLE preference_tags (
   preference_id INT AUTO_INCREMENT PRIMARY KEY,

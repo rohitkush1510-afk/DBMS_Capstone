@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = 'restaurant_db'

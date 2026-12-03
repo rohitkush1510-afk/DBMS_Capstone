@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 DROP TRIGGER IF EXISTS trg_no_overlap;
 DROP TRIGGER IF EXISTS trg_no_overlap_update;

@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 INSERT INTO preference_tags (name) VALUES
 ('none'), ('vegetarian'), ('non-vegetarian'), ('vegan'),

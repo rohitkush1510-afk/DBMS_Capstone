@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 CREATE TABLE IF NOT EXISTS preference_tags (
   preference_id INT AUTO_INCREMENT PRIMARY KEY,

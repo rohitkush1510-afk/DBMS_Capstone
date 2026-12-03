@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 DELIMITER $$
 
 CREATE TRIGGER trg_no_overlap BEFORE INSERT ON reservations

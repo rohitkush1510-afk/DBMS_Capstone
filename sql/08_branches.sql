@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 CREATE TABLE IF NOT EXISTS branches (
   branch_id INT AUTO_INCREMENT PRIMARY KEY,

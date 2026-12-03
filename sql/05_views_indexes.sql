@@ -1,4 +1,4 @@
-USE restaurant_db;
+USE restaurant;
 
 CREATE INDEX idx_res_table_time ON reservations(table_id, res_start, res_end);
 CREATE INDEX idx_orders_res     ON orders(reservation_id);
