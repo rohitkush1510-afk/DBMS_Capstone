@@ -43,7 +43,11 @@ mysql -u root -p < sql/10_queries.sql
 ```
 
 > On Windows PowerShell, pipe a script into the MySQL client, for example
-> `Get-Content sql\08_branches.sql -Raw | mysql -u root -p restaurant_db`, or run the files from MySQL Workbench.
+> `Get-Content sql\08_branches.sql -Raw | mysql -u root -p restaurant`, or run the files from MySQL Workbench.
+
+> For Railway, import the combined dump; it creates the `restaurant` database if needed, then rebuilds and seeds the tables:
+> `mysql -h <host> -P <port> -u root -p < sql/railway_dump.sql`.
+> The dump recreates tables and seed data; it does not drop the database itself.
 
 `04_security.sql` creates the application user `rest_app` with password `AppPass#123` and the `waiter_role` / `manager_role` roles. Change that password for any real deployment.
 
@@ -140,7 +144,7 @@ Create two Render services:
 │   ├── 09_normalization.sql        # 1NF preference lookup + bridge + view
 │   ├── 10_queries.sql              # lab 2 query demos (optional)
 │   ├── 11_customer_login.sql       # customer portal account table
-│   └── restaurant_db_dump.sql      # all scripts combined into one import file
+│   └── railway_dump.sql            # Railway-safe rebuild + seed dump for restaurant DB
 ├── .gitignore                # ignores node_modules, env files, dist, logs
 └── docs/
     ├── ERD.md                # embedded Mermaid ER source

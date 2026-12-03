@@ -1,7 +1,7 @@
 USE restaurant;
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = 'restaurant_db'
+    WHERE TABLE_SCHEMA = 'restaurant'
       AND TABLE_NAME = 'reservations'
       AND COLUMN_NAME = 'status'
       AND COLUMN_TYPE LIKE '%pending%') = 0,

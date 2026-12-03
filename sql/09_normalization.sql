@@ -9,9 +9,9 @@ INSERT IGNORE INTO preference_tags (name) VALUES
 ('none'), ('vegetarian'), ('non-vegetarian'), ('vegan'),
 ('window seat'), ('no peanuts'), ('extra spicy'), ('quiet corner');
 
-GRANT SELECT ON restaurant_db.preference_tags TO 'waiter_role';
-GRANT SELECT, INSERT, UPDATE, DELETE ON restaurant_db.customer_preferences TO 'waiter_role';
-GRANT SELECT, INSERT, UPDATE ON restaurant_db.customers TO 'waiter_role';
+GRANT SELECT ON restaurant.preference_tags TO 'waiter_role';
+GRANT SELECT, INSERT, UPDATE, DELETE ON restaurant.customer_preferences TO 'waiter_role';
+GRANT SELECT, INSERT, UPDATE ON restaurant.customers TO 'waiter_role';
 
 CREATE TABLE IF NOT EXISTS customer_preferences (
   customer_id   INT NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS customer_preferences (
 
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.STATISTICS
-    WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='customer_preferences'
+    WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='customer_preferences'
       AND INDEX_NAME='idx_cp_preference') = 0,
   'CREATE INDEX idx_cp_preference ON customer_preferences(preference_id)',
   'SELECT 1');
@@ -32,7 +32,7 @@ PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @legacy_exists := (
   SELECT COUNT(*) FROM information_schema.COLUMNS
-  WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='customers' AND COLUMN_NAME='preferences');
+  WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='customers' AND COLUMN_NAME='preferences');
 
 SET @s := IF(@legacy_exists = 0, 'SELECT 1', '
 INSERT IGNORE INTO customer_preferences (customer_id, preference_id)

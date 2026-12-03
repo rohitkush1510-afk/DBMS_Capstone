@@ -111,7 +111,7 @@ DELIMITER ;
 
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.STATISTICS
-    WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='reservations'
+    WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='reservations'
       AND INDEX_NAME='idx_res_status_time') = 0,
   'CREATE INDEX idx_res_status_time ON reservations(status, res_start, res_end)',
   'SELECT 1');
@@ -119,7 +119,7 @@ PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.STATISTICS
-    WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='order_items'
+    WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='order_items'
       AND INDEX_NAME='idx_order_items_cover') = 0,
   'CREATE INDEX idx_order_items_cover ON order_items(item_id, quantity, unit_price)',
   'SELECT 1');
@@ -127,7 +127,7 @@ PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @s := IF(
   (SELECT COUNT(*) FROM information_schema.STATISTICS
-    WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='bills'
+    WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='bills'
       AND INDEX_NAME='idx_bills_order_paid') = 0,
   'CREATE INDEX idx_bills_order_paid ON bills(order_id, paid_at)',
   'SELECT 1');

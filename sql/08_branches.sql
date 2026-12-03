@@ -18,27 +18,27 @@ INSERT INTO branches (name, city, address)
 SELECT 'Amber Cutlery - Airport', 'Bengaluru', 'Terminal 1, Airport Road'
 WHERE NOT EXISTS (SELECT 1 FROM branches WHERE name = 'Amber Cutlery - Airport');
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='restaurant_tables' AND COLUMN_NAME='branch_id')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='restaurant_tables' AND COLUMN_NAME='branch_id')=0,
   'ALTER TABLE restaurant_tables ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_tables_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='reservations' AND COLUMN_NAME='branch_id')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='reservations' AND COLUMN_NAME='branch_id')=0,
   'ALTER TABLE reservations ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_reservations_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='orders' AND COLUMN_NAME='branch_id')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='orders' AND COLUMN_NAME='branch_id')=0,
   'ALTER TABLE orders ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_orders_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='bills' AND COLUMN_NAME='branch_id')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='bills' AND COLUMN_NAME='branch_id')=0,
   'ALTER TABLE bills ADD COLUMN branch_id INT NOT NULL DEFAULT 1, ADD CONSTRAINT fk_bills_branch FOREIGN KEY (branch_id) REFERENCES branches(branch_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='restaurant_tables' AND INDEX_NAME='table_number')>0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='restaurant_tables' AND INDEX_NAME='table_number')>0,
   'ALTER TABLE restaurant_tables DROP INDEX table_number', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='restaurant_tables' AND INDEX_NAME='uq_branch_table_number')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='restaurant_tables' AND INDEX_NAME='uq_branch_table_number')=0,
   'CREATE UNIQUE INDEX uq_branch_table_number ON restaurant_tables(branch_id, table_number)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
@@ -53,15 +53,15 @@ SELECT 3, 'T1', 2, 'indoor'  WHERE NOT EXISTS (SELECT 1 FROM restaurant_tables W
 INSERT INTO restaurant_tables (branch_id, table_number, capacity, location)
 SELECT 3, 'T2', 8, 'indoor'  WHERE NOT EXISTS (SELECT 1 FROM restaurant_tables WHERE branch_id=3 AND table_number='T2');
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='reservations' AND INDEX_NAME='idx_res_branch_table_time')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='reservations' AND INDEX_NAME='idx_res_branch_table_time')=0,
   'CREATE INDEX idx_res_branch_table_time ON reservations(branch_id, table_id, res_start, res_end)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='orders' AND INDEX_NAME='idx_orders_branch_res')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='orders' AND INDEX_NAME='idx_orders_branch_res')=0,
   'CREATE INDEX idx_orders_branch_res ON orders(branch_id, reservation_id)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
-SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant_db' AND TABLE_NAME='bills' AND INDEX_NAME='idx_bills_branch_paid')=0,
+SET @s := IF((SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='restaurant' AND TABLE_NAME='bills' AND INDEX_NAME='idx_bills_branch_paid')=0,
   'CREATE INDEX idx_bills_branch_paid ON bills(branch_id, paid_at)', 'SELECT 1');
 PREPARE stmt FROM @s; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
